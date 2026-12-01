@@ -34,6 +34,7 @@ import {
 } from '../../api/balbodhini/client'
 import { CentersService, RegionsService, type Center, type Region } from '../../api/generatedClient'
 import { CentreSearchField } from '../../components/CentreSearchField'
+import { BalbodhiniRegisterPrint } from '../../components/reports/BalbodhiniRegisterPrint'
 import { CentreWiseStudentsPrint } from '../../components/reports/CentreWiseStudentsPrint'
 import { NameListPrint } from '../../components/reports/NameListPrint'
 import { PageFrame } from '../../layout/PageFrame'
@@ -73,7 +74,7 @@ const titles: Record<ReportKind, { title: string; description: string }> = {
   },
   'report-register': {
     title: 'Register',
-    description: 'Rebuilds dummy centre codes and prints region/centre counts.',
+    description: 'Centre-wise candidate register with marks and grade (legacy RG layout).',
   },
   'report-centre-wise-students': {
     title: 'Centre-wise Students Appearing',
@@ -370,6 +371,48 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
               />
             </CardContent>
           </Card>
+        ) : register ? (
+          <Card>
+            <CardContent sx={{ p: { xs: 1, md: 2 } }}>
+              <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap className="no-print" sx={{ mb: 1.5 }}>
+                <Typography variant="body2">Total: {register.totalCandidates}</Typography>
+                <Typography variant="body2">Pass: {register.passCount}</Typography>
+                <Typography variant="body2">Fail: {register.failCount}</Typography>
+                <Typography variant="body2">Absent: {register.absentCount}</Typography>
+                <Typography variant="body2">
+                  Stopped: {register.stoppedCount === 0 ? '-' : register.stoppedCount}
+                </Typography>
+                <Typography variant="body2">Pass %: {register.passPercent}</Typography>
+              </Stack>
+              <BalbodhiniRegisterPrint
+                printId="balbodhini-report-print"
+                header={register.header}
+                summary={{
+                  passCount: register.passCount,
+                  failCount: register.failCount,
+                  absentCount: register.absentCount,
+                  stoppedCount: register.stoppedCount,
+                  totalCandidates: register.totalCandidates,
+                  passPercent: register.passPercent,
+                }}
+                rows={(register.detailRows ?? []).map((row) => ({
+                  rollNo: row.rollNo,
+                  name: row.name,
+                  marks1: row.marks1,
+                  totMarks: row.totMarks,
+                  grade: row.grade,
+                  specialRank: row.specialRank,
+                  examCentre: row.examCentre,
+                  centreName: row.centreName
+                    ?? centres.find((c) => (c.centreNo ?? '').trim() === (row.examCentre ?? '').trim())?.centreName
+                    ?? null,
+                  regionName: row.regionName
+                    ?? regions.find((r) => r.regionNo === row.regionNo)?.regionName
+                    ?? null,
+                }))}
+              />
+            </CardContent>
+          </Card>
         ) : header ? (
           <Card>
             <CardContent>
@@ -485,50 +528,6 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
                   </Table>
                 ) : null}
 
-                {register ? (
-                  <>
-                    <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap sx={{ mb: 1.5 }}>
-                      <Typography variant="body2">Total: {register.totalCandidates}</Typography>
-                      <Typography variant="body2">Pass: {register.passCount}</Typography>
-                      <Typography variant="body2">Fail: {register.failCount}</Typography>
-                      <Typography variant="body2">Absent: {register.absentCount}</Typography>
-                      <Typography variant="body2">
-                        Stopped: {register.stoppedCount === 0 ? '-' : register.stoppedCount}
-                      </Typography>
-                      <Typography variant="body2">Pass %: {register.passPercent}</Typography>
-                    </Stack>
-                    <Table size="small">
-                      <TableHead>
-                        <TableRow>
-                          <TableCell>Dummy Centre</TableCell>
-                          <TableCell>Exam Centre</TableCell>
-                          <TableCell>Centre Name</TableCell>
-                          <TableCell>Region</TableCell>
-                          <TableCell>Count</TableCell>
-                          <TableCell>Pass</TableCell>
-                          <TableCell>Fail</TableCell>
-                          <TableCell>Absent</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {register.rows.map((row, index) => (
-                          <TableRow key={`${row.dummyCentreCode}-${row.examCentre}-${index}`}>
-                            <TableCell>{row.dummyCentreCode ?? '-'}</TableCell>
-                            <TableCell>{row.examCentre ?? '-'}</TableCell>
-                            <TableCell sx={marathiNameFieldSx['& .MuiInputBase-input']}>{row.centreName ?? '-'}</TableCell>
-                            <TableCell sx={marathiNameFieldSx['& .MuiInputBase-input']}>
-                              {row.regionNo ?? '-'}{row.regionName ? ` · ${row.regionName}` : ''}
-                            </TableCell>
-                            <TableCell>{row.candidateCount}</TableCell>
-                            <TableCell>{row.passCount}</TableCell>
-                            <TableCell>{row.failCount}</TableCell>
-                            <TableCell>{row.absentCount}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </>
-                ) : null}
               </Box>
             </CardContent>
           </Card>

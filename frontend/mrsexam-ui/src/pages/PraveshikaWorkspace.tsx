@@ -20,6 +20,7 @@ import { PraveshikaRollNumbersPage } from './praveshika/PraveshikaRollNumbersPag
 import { PraveshikaReportsPage, isReportNavId } from './praveshika/PraveshikaReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { PraveshikaUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './praveshika/SelectSessionPage'
 
 
@@ -156,6 +157,8 @@ export const PraveshikaWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
         return <PraveshikaResetLockPage />
+      case 'correct-marks':
+        return <PraveshikaUpdateMarksPage />
       default: {
         if (isReportNavId(activeItemId)) {
           return (

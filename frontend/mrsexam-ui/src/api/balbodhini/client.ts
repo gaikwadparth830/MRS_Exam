@@ -162,6 +162,19 @@ export type RegisterReport = {
     failCount: number
     absentCount: number
   }>
+  detailRows?: Array<{
+    rollNo?: number | null
+    name?: string | null
+    marks1?: string | null
+    totMarks?: number | null
+    grade?: string | null
+    specialRank?: string | null
+    dummyCentreCode?: number | null
+    examCentre?: string | null
+    centreName?: string | null
+    regionNo?: number | null
+    regionName?: string | null
+  }>
 }
 
 export type CentreWiseStudentsReport = {
@@ -331,6 +344,18 @@ export const balbodhiniApi = {
   resetLock: async () => {
     const { data } = await httpClient.post('/api/results/lock/reset')
     return data
+  },
+
+  getCorrection: async (args: { regionNo?: number; rollNo: number }) => {
+    const { data } = await httpClient.get('/api/results/correction', {
+      params: { regionNo: args.regionNo, rollNo: args.rollNo },
+    })
+    return data
+  },
+
+  saveCorrection: async (body: Record<string, string | number>) => {
+    const { data } = await httpClient.put('/api/results/correction', body)
+    return data as { message?: string; clearedRegion?: boolean }
   },
 
   clearRolls: async (formCentre: string) => {

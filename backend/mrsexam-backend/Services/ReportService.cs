@@ -129,6 +129,8 @@ namespace mrsexam_backend.Services
                 })
                 .ToListAsync(cancellationToken);
 
+            await GradeDisplayHelper.ApplyGradeNamesAsync(_db, rows, cancellationToken);
+
             string? regionName = null;
             if (regionNo is > 0)
             {
@@ -270,6 +272,37 @@ namespace mrsexam_backend.Services
                 })
                 .ToList();
 
+            // Rpt_RGBalbodhini detail lines: roll, name, marks1, tot, grade — grouped by centre/region.
+            var detailRows = forms
+                .OrderBy(f => f.RegionNo)
+                .ThenBy(f => f.DummyCentreCode)
+                .ThenBy(f => f.ExamCentre)
+                .ThenBy(f => f.RollNo)
+                .Select(f =>
+                {
+                    var examCentre = f.ExamCentre ?? string.Empty;
+                    centreNames.TryGetValue(examCentre, out var centreName);
+                    string? regionName = null;
+                    if (f.RegionNo is int rn)
+                        regionNames.TryGetValue(rn, out regionName);
+
+                    return new RegisterDetailRowDto
+                    {
+                        RollNo = f.RollNo,
+                        Name = f.Name,
+                        Marks1 = f.Marks1,
+                        TotMarks = f.TotMarks,
+                        Grade = f.Grade,
+                        SpecialRank = f.SpecialRank,
+                        DummyCentreCode = f.DummyCentreCode,
+                        ExamCentre = f.ExamCentre,
+                        CentreName = centreName,
+                        RegionNo = f.RegionNo,
+                        RegionName = regionName,
+                    };
+                })
+                .ToList();
+
             string? filterRegionName = null;
             if (regionNo is > 0)
                 regionNames.TryGetValue(regionNo.Value, out filterRegionName);
@@ -280,7 +313,7 @@ namespace mrsexam_backend.Services
                 null,
                 null,
                 filterRegionName);
-            header.RowCount = grouped.Count;
+            header.RowCount = detailRows.Count;
 
             return new RegisterReportDto
             {
@@ -292,6 +325,7 @@ namespace mrsexam_backend.Services
                 StoppedCount = stoppedCount,
                 PassPercent = passPercent,
                 Rows = grouped,
+                DetailRows = detailRows,
             };
         }
 

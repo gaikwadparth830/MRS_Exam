@@ -129,6 +129,8 @@ namespace mrsexam_backend.Services
                 })
                 .ToListAsync(cancellationToken);
 
+            await GradeDisplayHelper.ApplyGradeNamesAsync(_db, rows, cancellationToken);
+
             string? regionName = null;
             if (regionNo is > 0)
             {

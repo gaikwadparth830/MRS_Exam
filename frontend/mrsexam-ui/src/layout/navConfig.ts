@@ -1,4 +1,4 @@
-export type NavItemId =
+﻿export type NavItemId =
   | 'form-entry'
   | 'marks'
   | 'set-rolls'
@@ -86,7 +86,7 @@ export const balbodhiniNav: NavGroup[] = [
     items: [
       { id: 'reset-lock', label: 'Reset Result Lock', supervisorOnly: true },
       { id: 'report-userwise-forms', label: 'UserWise Forms Entered', description: 'Common: forms per user × exam', supervisorOnly: true },
-      { id: 'correct-marks', label: 'Correct Marks', supervisorOnly: true, comingSoon: true },
+      { id: 'correct-marks', label: 'Update Marks', description: 'Supervisor single-student mark correction after result', supervisorOnly: true },
     ],
   },
   {
@@ -148,7 +148,7 @@ export const prathamikNav: NavGroup[] = [
     items: [
       { id: 'reset-lock', label: 'Reset Result Lock', supervisorOnly: true },
       { id: 'report-userwise-forms', label: 'UserWise Forms Entered', description: 'Common: forms per user × exam', supervisorOnly: true },
-      { id: 'correct-marks', label: 'Correct Marks', supervisorOnly: true, comingSoon: true },
+      { id: 'correct-marks', label: 'Update Marks', description: 'Supervisor single-student mark correction after result', supervisorOnly: true },
     ],
   },
   {
@@ -210,7 +210,7 @@ export const sambhashanNav: NavGroup[] = [
     items: [
       { id: 'reset-lock', label: 'Reset Result Lock', supervisorOnly: true },
       { id: 'report-userwise-forms', label: 'UserWise Forms Entered', description: 'Common: forms per user × exam', supervisorOnly: true },
-      { id: 'correct-marks', label: 'Correct Marks', supervisorOnly: true, comingSoon: true },
+      { id: 'correct-marks', label: 'Update Marks', description: 'Supervisor single-student mark correction after result', supervisorOnly: true },
     ],
   },
   {
@@ -272,7 +272,7 @@ export const subodhNav: NavGroup[] = [
     items: [
       { id: 'reset-lock', label: 'Reset Result Lock', supervisorOnly: true },
       { id: 'report-userwise-forms', label: 'UserWise Forms Entered', description: 'Common: forms per user × exam', supervisorOnly: true },
-      { id: 'correct-marks', label: 'Correct Marks', supervisorOnly: true, comingSoon: true },
+      { id: 'correct-marks', label: 'Update Marks', description: 'Supervisor single-student mark correction after result', supervisorOnly: true },
     ],
   },
   {
@@ -334,7 +334,7 @@ export const prabodhNav: NavGroup[] = [
     items: [
       { id: 'reset-lock', label: 'Reset Result Lock', supervisorOnly: true },
       { id: 'report-userwise-forms', label: 'UserWise Forms Entered', description: 'Common: forms per user × exam', supervisorOnly: true },
-      { id: 'correct-marks', label: 'Correct Marks', supervisorOnly: true, comingSoon: true },
+      { id: 'correct-marks', label: 'Update Marks', description: 'Supervisor single-student mark correction after result', supervisorOnly: true },
     ],
   },
   {
@@ -397,7 +397,7 @@ export const praveenNav: NavGroup[] = [
     items: [
       { id: 'reset-lock', label: 'Reset Result Lock', supervisorOnly: true },
       { id: 'report-userwise-forms', label: 'UserWise Forms Entered', description: 'Common: forms per user × exam', supervisorOnly: true },
-      { id: 'correct-marks', label: 'Correct Marks', supervisorOnly: true, comingSoon: true },
+      { id: 'correct-marks', label: 'Update Marks', description: 'Supervisor single-student mark correction after result', supervisorOnly: true },
     ],
   },
   {
@@ -461,7 +461,7 @@ export const panditNav: NavGroup[] = [
     items: [
       { id: 'reset-lock', label: 'Reset Result Lock', supervisorOnly: true },
       { id: 'report-userwise-forms', label: 'UserWise Forms Entered', description: 'Common: forms per user × exam', supervisorOnly: true },
-      { id: 'correct-marks', label: 'Correct Marks', supervisorOnly: true, comingSoon: true },
+      { id: 'correct-marks', label: 'Update Marks', description: 'Supervisor single-student mark correction after result', supervisorOnly: true },
     ],
   },
   {
@@ -528,7 +528,7 @@ export const praveshikaNav: NavGroup[] = [
     items: [
       { id: 'reset-lock', label: 'Reset Result Lock', supervisorOnly: true },
       { id: 'report-userwise-forms', label: 'UserWise Forms Entered', description: 'Common: forms per user × exam', supervisorOnly: true },
-      { id: 'correct-marks', label: 'Correct Marks', supervisorOnly: true, comingSoon: true },
+      { id: 'correct-marks', label: 'Update Marks', description: 'Supervisor single-student mark correction after result', supervisorOnly: true },
     ],
   },
   {

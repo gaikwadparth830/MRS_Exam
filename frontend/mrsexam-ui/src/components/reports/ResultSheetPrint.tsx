@@ -109,7 +109,7 @@ const formatPrintDate = (value?: string | null) => {
   return `${dd}-${mm}-${yyyy}`
 }
 
-/** Legacy श्रेणी: FIRST → वि.यो, else GRADE (1/2/3/X). */
+/** Legacy श्रेणी: FIRST → वि.यो, else GRADE_NAME from API (resolved from grade no). */
 const formatCategory = (row: ResultSheetPrintRow): string => {
   const rank = (row.specialRank ?? '').trim()
   if (rank) {

@@ -20,6 +20,7 @@ import { PrabodhRollNumbersPage } from './prabodh/PrabodhRollNumbersPage'
 import { PrabodhReportsPage, isReportNavId } from './prabodh/PrabodhReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { PrabodhUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './prabodh/SelectSessionPage'
 
 
@@ -156,6 +157,8 @@ export const PrabodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
         return <PrabodhResetLockPage />
+      case 'correct-marks':
+        return <PrabodhUpdateMarksPage />
       default: {
         if (isReportNavId(activeItemId)) {
           return (

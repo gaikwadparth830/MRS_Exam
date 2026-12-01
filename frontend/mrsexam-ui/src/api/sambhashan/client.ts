@@ -278,6 +278,18 @@ export const sambhashanApi = {
     return data
   },
 
+  getCorrection: async (args: { regionNo?: number; rollNo: number }) => {
+    const { data } = await httpClient.get('/api/sambhashan/results/correction', {
+      params: { regionNo: args.regionNo, rollNo: args.rollNo },
+    })
+    return data
+  },
+
+  saveCorrection: async (body: Record<string, string | number>) => {
+    const { data } = await httpClient.put('/api/sambhashan/results/correction', body)
+    return data as { message?: string; clearedRegion?: boolean }
+  },
+
   listMarks: async (regionNo: number, fromRoll: number): Promise<MarksRow[]> => {
     const { data } = await httpClient.get<MarksRow[]>('/api/sambhashan/marks', { params: { regionNo, fromRoll } })
     return data

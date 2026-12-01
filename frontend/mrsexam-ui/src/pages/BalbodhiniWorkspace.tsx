@@ -20,6 +20,7 @@ import { BalbodhiniRollNumbersPage } from './balbodhini/BalbodhiniRollNumbersPag
 import { BalbodhiniReportsPage, isReportNavId } from './balbodhini/BalbodhiniReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { BalbodhiniUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './balbodhini/SelectSessionPage'
 
 
@@ -155,6 +156,8 @@ export const BalbodhiniWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
         return <BalbodhiniResetLockPage />
+      case 'correct-marks':
+        return <BalbodhiniUpdateMarksPage />
       default: {
         if (isReportNavId(activeItemId)) {
           return (

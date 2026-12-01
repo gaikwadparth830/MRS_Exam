@@ -378,6 +378,25 @@ export const panditApi = {
     return data
   },
 
+  getCorrection: async (args: { regionNo?: number; rollNo: number }) => {
+    const { data } = await httpClient.get('/api/pandit/results/correction', {
+      params: { rollNo: args.rollNo },
+    })
+    return data
+  },
+
+  saveCorrection: async (body: Record<string, string | number>) => {
+    // Pandit papers are optional — omit blanks so backend keeps existing values.
+    const payload: Record<string, string | number | null> = { rollNo: body.rollNo }
+    for (const [key, value] of Object.entries(body)) {
+      if (key === 'rollNo' || key === 'regionNo') continue
+      const text = String(value ?? '').trim()
+      if (text) payload[key] = text
+    }
+    const { data } = await httpClient.put('/api/pandit/results/correction', payload)
+    return data as { message?: string; clearedSession?: boolean }
+  },
+
   listMarks: async (regionNo: number, fromRoll: number): Promise<MarksRow[]> => {
     const { data } = await httpClient.get<MarksRow[]>('/api/pandit/marks', { params: { regionNo, fromRoll } })
     return data

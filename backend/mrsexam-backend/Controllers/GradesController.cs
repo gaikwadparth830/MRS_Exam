@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using mrsexam_backend.Models;
+using mrsexam_backend.Services;
 
 namespace mrsexam_backend.Controllers
 {
@@ -9,8 +10,34 @@ namespace mrsexam_backend.Controllers
     public sealed class GradesController : ControllerBase
     {
         private readonly MrsexamContext _db;
+        private readonly GradeUnicodeMigrationService _unicodeMigration;
 
-        public GradesController(MrsexamContext db) => _db = db;
+        public GradesController(MrsexamContext db, GradeUnicodeMigrationService unicodeMigration)
+        {
+            _db = db;
+            _unicodeMigration = unicodeMigration;
+        }
+
+        // GET: api/grades/unicode-convert/preview
+        [HttpGet("unicode-convert/preview")]
+        public async Task<IActionResult> PreviewUnicodeConvert(CancellationToken cancellationToken)
+        {
+            var preview = await _unicodeMigration.PreviewAsync(cancellationToken);
+            return Ok(preview);
+        }
+
+        // POST: api/grades/unicode-convert/apply
+        [HttpPost("unicode-convert/apply")]
+        public async Task<IActionResult> ApplyUnicodeConvert(CancellationToken cancellationToken)
+        {
+            var result = await _unicodeMigration.ApplyAsync(cancellationToken);
+            if (result.Errors.Count > 0 && result.GradesUpdated == 0)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
 
         // GET: api/grades
         [HttpGet]

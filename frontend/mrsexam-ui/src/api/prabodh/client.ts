@@ -349,6 +349,18 @@ export const prabodhApi = {
     return data
   },
 
+  getCorrection: async (args: { regionNo?: number; rollNo: number }) => {
+    const { data } = await httpClient.get('/api/prabodh/results/correction', {
+      params: { regionNo: args.regionNo, rollNo: args.rollNo },
+    })
+    return data
+  },
+
+  saveCorrection: async (body: Record<string, string | number>) => {
+    const { data } = await httpClient.put('/api/prabodh/results/correction', body)
+    return data as { message?: string; clearedRegion?: boolean }
+  },
+
   listMarks: async (regionNo: number, fromRoll: number): Promise<MarksRow[]> => {
     const { data } = await httpClient.get<MarksRow[]>('/api/prabodh/marks', { params: { regionNo, fromRoll } })
     return data

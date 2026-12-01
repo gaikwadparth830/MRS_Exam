@@ -20,6 +20,7 @@ import { PrathamikRollNumbersPage } from './prathamik/PrathamikRollNumbersPage'
 import { PrathamikReportsPage, isReportNavId } from './prathamik/PrathamikReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { PrathamikUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './prathamik/SelectSessionPage'
 
 
@@ -156,6 +157,8 @@ export const PrathamikWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
         return <PrathamikResetLockPage />
+      case 'correct-marks':
+        return <PrathamikUpdateMarksPage />
       default: {
         if (isReportNavId(activeItemId)) {
           return (

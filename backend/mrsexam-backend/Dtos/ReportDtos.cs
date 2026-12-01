@@ -269,7 +269,10 @@ namespace mrsexam_backend.Dtos
         public int AbsentCount { get; set; }
         public int StoppedCount { get; set; }
         public string PassPercent { get; set; } = "0.00";
+        /// <summary>Centre summary rows (legacy ProcPrintRegister counts).</summary>
         public List<RegisterRowDto> Rows { get; set; } = new();
+        /// <summary>Candidate detail rows for Rpt_RGBalbodhini-style print.</summary>
+        public List<RegisterDetailRowDto> DetailRows { get; set; } = new();
     }
 
     public sealed class RegisterRowDto
@@ -283,6 +286,21 @@ namespace mrsexam_backend.Dtos
         public int PassCount { get; set; }
         public int FailCount { get; set; }
         public int AbsentCount { get; set; }
+    }
+
+    public sealed class RegisterDetailRowDto
+    {
+        public short? RollNo { get; set; }
+        public string? Name { get; set; }
+        public string? Marks1 { get; set; }
+        public short? TotMarks { get; set; }
+        public string? Grade { get; set; }
+        public string? SpecialRank { get; set; }
+        public int? DummyCentreCode { get; set; }
+        public string? ExamCentre { get; set; }
+        public string? CentreName { get; set; }
+        public int? RegionNo { get; set; }
+        public string? RegionName { get; set; }
     }
 
     /// <summary>Legacy Rpt_CentreWiseNoOfStudent — contiguous roll ranges per exam centre.</summary>

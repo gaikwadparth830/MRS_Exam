@@ -47,13 +47,13 @@ namespace mrsexam_backend.Services
                 .FirstOrDefaultAsync(e => e.ExamNo == _options.ResultExamNo, cancellationToken)
                 ?? throw new InvalidOperationException("Exam details are missing for Praveshika.");
 
-            var paper1 = await _db.Papers.AsNoTracking()
-                .FirstOrDefaultAsync(p => p.ExamNo == _options.ResultExamNo && p.PaperNo == 1, cancellationToken)
-                ?? throw new InvalidOperationException("Paper 1 details are missing for Praveshika.");
+            var paper1 = await ResolvePaperAsync(1, cancellationToken)
+                ?? throw new InvalidOperationException(
+                    "Paper 1 details are missing for Praveshika. Add PAPER rows for ExamNo 3 (Paper 1 and 2) in Paper Master.");
 
-            var paper2 = await _db.Papers.AsNoTracking()
-                .FirstOrDefaultAsync(p => p.ExamNo == _options.ResultExamNo && p.PaperNo == 2, cancellationToken)
-                ?? throw new InvalidOperationException("Paper 2 details are missing for Praveshika.");
+            var paper2 = await ResolvePaperAsync(2, cancellationToken)
+                ?? throw new InvalidOperationException(
+                    "Paper 2 details are missing for Praveshika. Add PAPER rows for ExamNo 3 (Paper 1 and 2) in Paper Master.");
 
             var region = await _db.Regions.AsNoTracking()
                 .FirstOrDefaultAsync(r => r.RegionNo == regionNo, cancellationToken)
@@ -319,6 +319,25 @@ namespace mrsexam_backend.Services
                 row.Grade = "2";
             else
                 row.Grade = "3";
+        }
+
+        /// <summary>
+        /// Load PAPER for Praveshika: prefer PaperExamNo / ResultExamNo, then legacy fallback ExamNo=4 (OQ-002).
+        /// </summary>
+        private async Task<Paper?> ResolvePaperAsync(int paperNo, CancellationToken cancellationToken)
+        {
+            var primaryExamNo = _options.PaperExamNo > 0 ? _options.PaperExamNo : _options.ResultExamNo;
+            var paper = await _db.Papers.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.ExamNo == primaryExamNo && p.PaperNo == paperNo, cancellationToken);
+            if (paper != null)
+                return paper;
+
+            var fallbackExamNo = _options.PaperExamFallbackNo;
+            if (fallbackExamNo <= 0 || fallbackExamNo == primaryExamNo)
+                return null;
+
+            return await _db.Papers.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.ExamNo == fallbackExamNo && p.PaperNo == paperNo, cancellationToken);
         }
 
         private async Task<Session> RequireDefaultAsync(CancellationToken cancellationToken)

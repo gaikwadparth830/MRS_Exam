@@ -93,6 +93,7 @@ namespace mrsexam_backend.Controllers
         {
             try
             {
+                await _permissions.EnsureSuperAsync(cancellationToken);
                 return Ok(await _results.GetCorrectionAsync(regionNo, rollNo, cancellationToken));
             }
             catch (KeyNotFoundException)
@@ -110,6 +111,7 @@ namespace mrsexam_backend.Controllers
         {
             try
             {
+                await _permissions.EnsureSuperAsync(cancellationToken);
                 return Ok(await _results.SaveCorrectionAsync(request, cancellationToken));
             }
             catch (KeyNotFoundException)
