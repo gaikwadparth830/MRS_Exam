@@ -29,7 +29,7 @@ import { CentreSearchField } from '../../components/CentreSearchField'
 import { CURRENT_USER_ID_KEY } from '../../auth/permissions'
 import { useCentreScope } from '../../auth/useCentreScope'
 import { MarathiNameField, MarathiPhoneticToggle } from '../../components/MarathiNameField'
-import { CandidateNameSearchDialog } from '../../components/CandidateNameSearchDialog'
+import { CandidateSearchDialog } from '../../components/CandidateSearchDialog'
 import { PageFrame } from '../../layout/PageFrame'
 import {
   containsDevanagari,
@@ -623,16 +623,18 @@ export const PrathamikFormEntryPage = ({ defaultSessionNo, isLocked = false }: P
           </Stack>
 
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <Button size="small" variant="outlined" onClick={() => setNameSearchOpen(true)}>Search by name</Button>
+            <Button size="small" variant="outlined" onClick={() => setNameSearchOpen(true)}>Search</Button>
             <Button size="small" variant="text" onClick={() => void loadRows(activeSessionNo)}>{isLoading ? 'Loading...' : 'Reload'}</Button>
           </Stack>
 
-          <CandidateNameSearchDialog
+          <CandidateSearchDialog
             open={nameSearchOpen}
             onClose={() => setNameSearchOpen(false)}
             phoneticAssist={phoneticAssist}
             onPhoneticAssistChange={onPhoneticAssistChange}
-            searchFn={async (q) => (await prathamikApi.searchByName(q)).map(normalizeCandidate)}
+            searchByCentre={async (q) => (await prathamikApi.searchByCentre(q)).map(normalizeCandidate)}
+            searchByName={async (q) => (await prathamikApi.searchByName(q)).map(normalizeCandidate)}
+            searchByRoll={async (q) => (await prathamikApi.searchByRoll(q)).map(normalizeCandidate)}
             getRowKey={(row) => String(row.srNo)}
             columns={[
               { id: 'name', label: 'Name', render: (r) => r.name || '-' },

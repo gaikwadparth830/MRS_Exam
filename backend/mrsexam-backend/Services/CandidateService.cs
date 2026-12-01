@@ -76,6 +76,38 @@ namespace mrsexam_backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<IReadOnlyList<FormBalbodhini>> SearchByCentreAsync(string centreNo, CancellationToken cancellationToken)
+        {
+            var session = await RequireDefaultSessionAsync(cancellationToken);
+            var code = (centreNo ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(code)) return Array.Empty<FormBalbodhini>();
+            var query = _db.FormBalbodhinis.AsNoTracking()
+                .Where(f => f.SessionNo == session.SessionNo
+                    && f.FormCentre != null
+                    && f.FormCentre == code);
+
+            query = await ApplyCentreFilterAsync(query, code, cancellationToken);
+
+            return await query
+                .OrderBy(f => f.FormCentre).ThenBy(f => f.SrNo)
+                .Take(150)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<IReadOnlyList<FormBalbodhini>> SearchByRollNoAsync(short rollNo, CancellationToken cancellationToken)
+        {
+            var session = await RequireDefaultSessionAsync(cancellationToken);
+            var query = _db.FormBalbodhinis.AsNoTracking()
+                .Where(f => f.SessionNo == session.SessionNo && f.RollNo == rollNo);
+
+            query = await ApplyCentreFilterAsync(query, null, cancellationToken);
+
+            return await query
+                .OrderBy(f => f.FormCentre).ThenBy(f => f.SrNo)
+                .Take(150)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<FormBalbodhini?> SearchByRollAsync(int regionNo, short rollNo, CancellationToken cancellationToken)
         {
             var session = await RequireDefaultSessionAsync(cancellationToken);

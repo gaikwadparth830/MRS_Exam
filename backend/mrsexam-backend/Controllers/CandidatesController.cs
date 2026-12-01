@@ -49,6 +49,7 @@ namespace mrsexam_backend.Controllers
         [HttpGet("search")]
         public async Task<IActionResult> Search(
             [FromQuery] string? name,
+            [FromQuery] string? centreNo,
             [FromQuery] int? regionNo,
             [FromQuery] short? rollNo,
             CancellationToken cancellationToken)
@@ -56,13 +57,19 @@ namespace mrsexam_backend.Controllers
             if (!string.IsNullOrWhiteSpace(name))
                 return Ok(await _candidates.SearchByNameAsync(name, cancellationToken));
 
+            if (!string.IsNullOrWhiteSpace(centreNo))
+                return Ok(await _candidates.SearchByCentreAsync(centreNo, cancellationToken));
+
             if (regionNo.HasValue && rollNo.HasValue)
             {
                 var item = await _candidates.SearchByRollAsync(regionNo.Value, rollNo.Value, cancellationToken);
-                return item is null ? NotFound() : Ok(item);
+                return Ok(item is null ? Array.Empty<mrsexam_backend.Models.FormBalbodhini>() : new[] { item });
             }
 
-            return BadRequest(new { rule = "FR-034", message = "Provide name= or regionNo= and rollNo=." });
+            if (rollNo.HasValue)
+                return Ok(await _candidates.SearchByRollNoAsync(rollNo.Value, cancellationToken));
+
+            return BadRequest(new { rule = "FR-034", message = "Provide name=, centreNo=, or rollNo=." });
         }
 
         [HttpGet("~/api/centres/{centreNo}/resolve")]

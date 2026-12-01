@@ -51,19 +51,20 @@ namespace mrsexam_backend.Controllers
         [HttpGet("search")]
         public async Task<IActionResult> Search(
             [FromQuery] string? name,
+            [FromQuery] string? centreNo,
             [FromQuery] short? rollNo,
             CancellationToken cancellationToken)
         {
             if (!string.IsNullOrWhiteSpace(name))
                 return Ok(await _candidates.SearchByNameAsync(name, cancellationToken));
 
-            if (rollNo.HasValue)
-            {
-                var item = await _candidates.GetAsync(rollNo.Value, cancellationToken);
-                return item is null ? NotFound() : Ok(item);
-            }
+            if (!string.IsNullOrWhiteSpace(centreNo))
+                return Ok(await _candidates.SearchByCentreAsync(centreNo, cancellationToken));
 
-            return BadRequest(new { message = "Provide name= or rollNo=." });
+            if (rollNo.HasValue)
+                return Ok(await _candidates.SearchByRollNoAsync(rollNo.Value, cancellationToken));
+
+            return BadRequest(new { message = "Provide name=, centreNo=, or rollNo=." });
         }
 
         [HttpPost]

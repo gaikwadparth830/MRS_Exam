@@ -250,6 +250,29 @@ export const balbodhiniApi = {
     return data
   },
 
+  searchByCentre: async (centreNo: string): Promise<Candidate[]> => {
+    const { data } = await httpClient.get<Candidate[]>('/api/candidates/search', { params: { centreNo } })
+    return data
+  },
+
+  searchByRoll: async (rollNo: string | number): Promise<Candidate[]> => {
+    const { data } = await httpClient.get<Candidate[]>('/api/candidates/search', { params: { rollNo } })
+    return Array.isArray(data) ? data : data ? [data] : []
+  },
+
+  batchInsert: async (payload: {
+    centreCode: string
+    regionNo: number
+    startRollNo: number
+    endRollNo: number
+    startName?: string
+    endName?: string
+    userId?: string
+  }) => {
+    const { data } = await httpClient.post<{ inserted: number }>('/api/candidates/batch', payload)
+    return data
+  },
+
   listMarks: async (regionNo: number, fromRoll: number): Promise<MarksRow[]> => {
     const { data } = await httpClient.get<MarksRow[]>('/api/marks', { params: { regionNo, fromRoll } })
     return data

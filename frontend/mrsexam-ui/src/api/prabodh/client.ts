@@ -321,6 +321,16 @@ export const prabodhApi = {
     return data
   },
 
+  searchByCentre: async (centreNo: string): Promise<Candidate[]> => {
+    const { data } = await httpClient.get<Candidate[]>('/api/prabodh/candidates/search', { params: { centreNo } })
+    return data
+  },
+
+  searchByRoll: async (rollNo: string | number): Promise<Candidate[]> => {
+    const { data } = await httpClient.get<Candidate[]>('/api/prabodh/candidates/search', { params: { rollNo } })
+    return Array.isArray(data) ? data : data ? [data] : []
+  },
+
   batchInsert: async (payload: {
     centreCode: string
     regionNo: number

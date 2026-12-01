@@ -342,6 +342,16 @@ export const panditApi = {
     return data
   },
 
+  searchByCentre: async (centreNo: string): Promise<Candidate[]> => {
+    const { data } = await httpClient.get<Candidate[]>('/api/pandit/candidates/search', { params: { centreNo } })
+    return data
+  },
+
+  searchByRoll: async (rollNo: string | number): Promise<Candidate[]> => {
+    const { data } = await httpClient.get<Candidate[]>('/api/pandit/candidates/search', { params: { rollNo } })
+    return Array.isArray(data) ? data : data ? [data] : []
+  },
+
   checkConcession: async (rollNo: number) => {
     const { data } = await httpClient.post<{
       rollNo: number

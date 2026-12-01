@@ -87,6 +87,46 @@ namespace mrsexam_backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<IReadOnlyList<FormPraveen>> SearchByCentreAsync(string centreNo, CancellationToken cancellationToken)
+        {
+            var session = await RequireDefaultSessionAsync(cancellationToken);
+            var code = (centreNo ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(code)) return Array.Empty<FormPraveen>();
+            var query = _db.FormPraveens.AsNoTracking()
+                .Where(f => f.SessionNo == session.SessionNo
+                    && f.FormCentre != null
+                    && f.FormCentre == code);
+            var centreFilter = await _permissions.GetCentreFilterAsync(_permissions.GetCurrentUserId(), cancellationToken);
+            if (centreFilter is not null)
+            {
+                if (centreFilter.Count == 0) return Array.Empty<FormPraveen>();
+                var allowed = centreFilter.ToList();
+                query = query.Where(f => f.FormCentre != null && allowed.Contains(f.FormCentre));
+            }
+            return await query
+                .OrderBy(f => f.FormCentre).ThenBy(f => f.RollNo)
+                .Take(150)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<IReadOnlyList<FormPraveen>> SearchByRollNoAsync(short rollNo, CancellationToken cancellationToken)
+        {
+            var session = await RequireDefaultSessionAsync(cancellationToken);
+            var query = _db.FormPraveens.AsNoTracking()
+                .Where(f => f.SessionNo == session.SessionNo && f.RollNo == rollNo);
+            var centreFilter = await _permissions.GetCentreFilterAsync(_permissions.GetCurrentUserId(), cancellationToken);
+            if (centreFilter is not null)
+            {
+                if (centreFilter.Count == 0) return Array.Empty<FormPraveen>();
+                var allowed = centreFilter.ToList();
+                query = query.Where(f => f.FormCentre != null && allowed.Contains(f.FormCentre));
+            }
+            return await query
+                .OrderBy(f => f.FormCentre).ThenBy(f => f.RollNo)
+                .Take(150)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<FormPraveen?> SearchByRollAsync(int regionNo, short rollNo, CancellationToken cancellationToken)
         {
             return await GetAsync(rollNo, regionNo, cancellationToken);

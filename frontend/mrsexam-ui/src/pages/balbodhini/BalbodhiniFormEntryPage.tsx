@@ -29,7 +29,7 @@ import { CURRENT_USER_ID_KEY } from '../../auth/permissions'
 import { useCentreScope } from '../../auth/useCentreScope'
 import { CentreSearchField } from '../../components/CentreSearchField'
 import { MarathiNameField, MarathiPhoneticToggle } from '../../components/MarathiNameField'
-import { CandidateNameSearchDialog } from '../../components/CandidateNameSearchDialog'
+import { CandidateSearchDialog } from '../../components/CandidateSearchDialog'
 import { PageFrame } from '../../layout/PageFrame'
 import { containsDevanagari, marathiNameFieldSx } from '../../utils/marathiTransliterate'
 
@@ -499,16 +499,18 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
           </Stack>
 
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <Button size="small" variant="outlined" onClick={() => setNameSearchOpen(true)}>Search by name</Button>
+            <Button size="small" variant="outlined" onClick={() => setNameSearchOpen(true)}>Search</Button>
             <Button size="small" variant="text" onClick={() => void loadRows()}>{isLoading ? 'Loading...' : 'Reload'}</Button>
           </Stack>
 
-          <CandidateNameSearchDialog
+          <CandidateSearchDialog
             open={nameSearchOpen}
             onClose={() => setNameSearchOpen(false)}
             phoneticAssist={phoneticAssist}
             onPhoneticAssistChange={onPhoneticAssistChange}
-            searchFn={async (q) => await balbodhiniApi.searchByName(q)}
+            searchByCentre={async (q) => await balbodhiniApi.searchByCentre(q)}
+            searchByName={async (q) => await balbodhiniApi.searchByName(q)}
+            searchByRoll={async (q) => await balbodhiniApi.searchByRoll(q)}
             getRowKey={(row) => String(row.srNo)}
             columns={[
               { id: 'name', label: 'Name', render: (r) => r.name || '-' },

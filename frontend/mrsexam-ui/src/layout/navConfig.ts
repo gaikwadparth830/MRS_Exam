@@ -52,7 +52,7 @@ export const balbodhiniNav: NavGroup[] = [
     label: 'Candidates',
     items: [
       { id: 'form-entry', label: 'Form Entry', description: 'Register Balbodhini candidates' },
-      { id: 'batch-insert', label: 'Batch Insert', description: 'Insert placeholder names', supervisorOnly: true },
+      { id: 'batch-insert', label: 'Batch Insert (name = "-")', description: 'Supervisor roll-range insert with middle names as "-"', supervisorOnly: true },
     ],
   },
   {
@@ -114,7 +114,7 @@ export const prathamikNav: NavGroup[] = [
     label: 'Candidates',
     items: [
       { id: 'form-entry', label: 'Form Entry', description: 'Register Prathamik candidates' },
-      { id: 'batch-insert', label: 'Batch Insert', description: 'Insert placeholder names', supervisorOnly: true },
+      { id: 'batch-insert', label: 'Batch Insert (name = "-")', description: 'Supervisor roll-range insert with middle names as "-"', supervisorOnly: true },
     ],
   },
   {
@@ -176,7 +176,7 @@ export const sambhashanNav: NavGroup[] = [
     label: 'Candidates',
     items: [
       { id: 'form-entry', label: 'Form Entry', description: 'Register Sambhashan Yogyata candidates' },
-      { id: 'batch-insert', label: 'Batch Insert', description: 'Insert placeholder names', supervisorOnly: true },
+      { id: 'batch-insert', label: 'Batch Insert (name = "-")', description: 'Supervisor roll-range insert with middle names as "-"', supervisorOnly: true },
     ],
   },
   {
@@ -238,7 +238,7 @@ export const subodhNav: NavGroup[] = [
     label: 'Candidates',
     items: [
       { id: 'form-entry', label: 'Form Entry', description: 'Register Subodh candidates' },
-      { id: 'batch-insert', label: 'Batch Insert', description: 'Insert placeholder names', supervisorOnly: true },
+      { id: 'batch-insert', label: 'Batch Insert (name = "-")', description: 'Supervisor roll-range insert with middle names as "-"', supervisorOnly: true },
     ],
   },
   {
@@ -300,7 +300,7 @@ export const prabodhNav: NavGroup[] = [
     label: 'Candidates',
     items: [
       { id: 'form-entry', label: 'Form Entry', description: 'Register Prabodh candidates' },
-      { id: 'batch-insert', label: 'Batch Insert', description: 'Insert placeholder names', supervisorOnly: true },
+      { id: 'batch-insert', label: 'Batch Insert (name = "-")', description: 'Supervisor roll-range insert with middle names as "-"', supervisorOnly: true },
     ],
   },
   {
@@ -365,7 +365,7 @@ export const praveenNav: NavGroup[] = [
     label: 'Candidates',
     items: [
       { id: 'form-entry', label: 'Form Entry', description: 'Register Praveen candidates' },
-      { id: 'batch-insert', label: 'Batch Insert', description: 'Insert placeholder names', supervisorOnly: true },
+      { id: 'batch-insert', label: 'Batch Insert (name = "-")', description: 'Supervisor roll-range insert with middle names as "-"', supervisorOnly: true },
     ],
   },
   {
@@ -428,7 +428,7 @@ export const panditNav: NavGroup[] = [
     label: 'Candidates',
     items: [
       { id: 'form-entry', label: 'Form Entry', description: 'Register Pandit candidates (Khand / Portion)' },
-      { id: 'batch-insert', label: 'Batch Insert', description: 'Insert placeholder names', supervisorOnly: true },
+      { id: 'batch-insert', label: 'Batch Insert (name = "-")', description: 'Supervisor roll-range insert with middle names as "-"', supervisorOnly: true },
     ],
   },
   {
@@ -494,7 +494,7 @@ export const praveshikaNav: NavGroup[] = [
     label: 'Candidates',
     items: [
       { id: 'form-entry', label: 'Form Entry', description: 'Register Praveshika candidates' },
-      { id: 'batch-insert', label: 'Batch Insert', description: 'Insert placeholder names', supervisorOnly: true },
+      { id: 'batch-insert', label: 'Batch Insert (name = "-")', description: 'Supervisor roll-range insert with middle names as "-"', supervisorOnly: true },
     ],
   },
   {
