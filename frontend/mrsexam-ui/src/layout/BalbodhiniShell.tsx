@@ -146,6 +146,7 @@ export const BalbodhiniShell = ({
 
   return (
     <Box
+      className="app-shell-root"
       sx={{
         height: { xs: '100dvh', md: '100vh' },
         maxHeight: { xs: '100dvh', md: '100vh' },
@@ -156,10 +157,17 @@ export const BalbodhiniShell = ({
           md: collapsed ? `${SIDEBAR_COLLAPSED}px 1fr` : `${SIDEBAR_EXPANDED}px 1fr`,
         },
         transition: 'grid-template-columns 200ms ease',
+        '@media print': {
+          display: 'block',
+          height: 'auto',
+          maxHeight: 'none',
+          overflow: 'visible',
+        },
       }}
     >
       <Box
         component="aside"
+        className="no-print"
         sx={{
           display: { xs: 'none', md: 'flex' },
           flexDirection: 'column',
@@ -173,6 +181,7 @@ export const BalbodhiniShell = ({
           position: 'sticky',
           top: 0,
           boxShadow: 'inset -1px 0 0 rgba(255,255,255,0.04)',
+          '@media print': { display: 'none !important' },
         }}
       >
         {/* Brand */}
@@ -459,9 +468,25 @@ export const BalbodhiniShell = ({
         ) : null}
       </Box>
 
-      <Box sx={{ minWidth: 0, minHeight: 0, height: { xs: '100dvh', md: '100vh' }, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Box
+        sx={{
+          minWidth: 0,
+          minHeight: 0,
+          height: { xs: '100dvh', md: '100vh' },
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          '@media print': {
+            height: 'auto',
+            maxHeight: 'none',
+            overflow: 'visible',
+            display: 'block',
+          },
+        }}
+      >
         <Box
           component="header"
+          className="no-print"
           sx={{
             flexShrink: 0,
             zIndex: 8,
@@ -470,6 +495,7 @@ export const BalbodhiniShell = ({
             backdropFilter: 'blur(10px)',
             background: isDark ? 'rgba(19, 34, 48, 0.92)' : 'rgba(245, 248, 250, 0.92)',
             borderBottom: `1px solid ${theme.palette.divider}`,
+            '@media print': { display: 'none !important' },
           }}
         >
           <Stack
@@ -591,7 +617,19 @@ export const BalbodhiniShell = ({
         <Box
           ref={mainRef}
           component="main"
-          sx={{ p: { xs: 2, md: 3 }, flex: 1, minHeight: 0, overflowY: 'auto' }}
+          sx={{
+            p: { xs: 2, md: 3 },
+            flex: 1,
+            minHeight: 0,
+            overflowY: 'auto',
+            '@media print': {
+              p: 0,
+              overflow: 'visible',
+              height: 'auto',
+              maxHeight: 'none',
+              minHeight: 0,
+            },
+          }}
         >
           {children}
         </Box>

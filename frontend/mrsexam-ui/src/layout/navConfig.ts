@@ -19,6 +19,7 @@
   | 'correct-marks'
   | 'report-userwise-forms'
   | 'report-centre-list'
+  | 'report-centre-labels'
   | 'report-attendance'
   | 'report-name-list'
   | 'report-result-sheet'
@@ -94,6 +95,7 @@ export const balbodhiniNav: NavGroup[] = [
     label: 'Reports',
     items: [
       { id: 'report-centre-list', label: 'Centre List', description: 'केंद्र सूची — no, name, address' },
+      { id: 'report-centre-labels', label: 'Centre Labels', description: 'Export address labels (myfile.txt)' },
       { id: 'report-attendance', label: 'Attendance Sheet', description: 'Centre roll pairs' },
       { id: 'report-name-list', label: 'Name List', description: 'Candidate name list' },
       { id: 'report-result-sheet', label: 'Result Sheet', description: 'With or without names' },
@@ -156,6 +158,7 @@ export const prathamikNav: NavGroup[] = [
     label: 'Reports',
     items: [
       { id: 'report-centre-list', label: 'Centre List', description: 'केंद्र सूची — no, name, address' },
+      { id: 'report-centre-labels', label: 'Centre Labels', description: 'Export address labels (myfile.txt)' },
       { id: 'report-attendance', label: 'Attendance Sheet', description: 'Centre roll pairs' },
       { id: 'report-name-list', label: 'Name List', description: 'Candidate name list' },
       { id: 'report-result-sheet', label: 'Result Sheet', description: 'With or without names' },
@@ -218,6 +221,7 @@ export const sambhashanNav: NavGroup[] = [
     label: 'Reports',
     items: [
       { id: 'report-centre-list', label: 'Centre List', description: 'केंद्र सूची — no, name, address' },
+      { id: 'report-centre-labels', label: 'Centre Labels', description: 'Export address labels (myfile.txt)' },
       { id: 'report-attendance', label: 'Attendance Sheet', description: 'Centre roll pairs' },
       { id: 'report-name-list', label: 'Name List', description: 'Candidate name list' },
       { id: 'report-result-sheet', label: 'Result Sheet', description: 'With or without names' },
@@ -280,6 +284,7 @@ export const subodhNav: NavGroup[] = [
     label: 'Reports',
     items: [
       { id: 'report-centre-list', label: 'Centre List', description: 'केंद्र सूची — no, name, address' },
+      { id: 'report-centre-labels', label: 'Centre Labels', description: 'Export address labels (myfile.txt)' },
       { id: 'report-attendance', label: 'Attendance Sheet', description: 'Centre roll pairs' },
       { id: 'report-name-list', label: 'Name List', description: 'Candidate name list' },
       { id: 'report-result-sheet', label: 'Result Sheet', description: 'With or without names' },
@@ -342,6 +347,7 @@ export const prabodhNav: NavGroup[] = [
     label: 'Reports',
     items: [
       { id: 'report-centre-list', label: 'Centre List', description: 'केंद्र सूची — no, name, address' },
+      { id: 'report-centre-labels', label: 'Centre Labels', description: 'Export address labels (myfile.txt)' },
       { id: 'report-attendance', label: 'Attendance Sheet', description: 'Centre roll pairs' },
       { id: 'report-name-list', label: 'Name List', description: 'Candidate name list' },
       { id: 'report-result-sheet', label: 'Result Sheet', description: 'With or without names' },
@@ -405,6 +411,7 @@ export const praveenNav: NavGroup[] = [
     label: 'Reports',
     items: [
       { id: 'report-centre-list', label: 'Centre List', description: 'केंद्र सूची — no, name, address' },
+      { id: 'report-centre-labels', label: 'Centre Labels', description: 'Export address labels (myfile.txt)' },
       { id: 'report-attendance', label: 'Attendance Sheet', description: 'Centre roll pairs' },
       { id: 'report-name-list', label: 'Name List', description: 'Candidate name list' },
       { id: 'report-result-sheet', label: 'Result Sheet', description: 'Marks 1–5, Oral, Project' },
@@ -469,6 +476,7 @@ export const panditNav: NavGroup[] = [
     label: 'Reports',
     items: [
       { id: 'report-centre-list', label: 'Centre List', description: 'केंद्र सूची — no, name, address' },
+      { id: 'report-centre-labels', label: 'Centre Labels', description: 'Export address labels (myfile.txt)' },
       { id: 'report-attendance', label: 'Attendance Sheet', description: 'Centre roll pairs' },
       { id: 'report-name-list', label: 'Name List', description: 'Candidate name list' },
       { id: 'report-result-sheet', label: 'Result Sheet', description: 'Khand tots, grade, result' },
@@ -536,6 +544,7 @@ export const praveshikaNav: NavGroup[] = [
     label: 'Reports',
     items: [
       { id: 'report-centre-list', label: 'Centre List', description: 'केंद्र सूची — no, name, address' },
+      { id: 'report-centre-labels', label: 'Centre Labels', description: 'Export address labels (myfile.txt)' },
       { id: 'report-attendance', label: 'Attendance Sheet', description: 'Centre roll pairs' },
       { id: 'report-name-list', label: 'Name List', description: 'Candidate name list' },
       { id: 'report-result-sheet', label: 'Result Sheet', description: 'With or without names' },

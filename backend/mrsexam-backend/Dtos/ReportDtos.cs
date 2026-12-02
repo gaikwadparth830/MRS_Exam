@@ -350,4 +350,26 @@ namespace mrsexam_backend.Dtos
         public string? CentreName { get; set; }
         public string? Address { get; set; }
     }
+
+    /// <summary>Legacy Frm_ExportData / FR-089 — centre address labels.</summary>
+    public sealed class CentreLabelsReportDto
+    {
+        public ReportHeaderDto Header { get; set; } = new();
+        public string FileName { get; set; } = "centre-labels.txt";
+        public List<CentreLabelsRowDto> Rows { get; set; } = new();
+    }
+
+    public sealed class CentreLabelsRowDto
+    {
+        public string? CentreNo { get; set; }
+        public string? AddressTo { get; set; }
+        public string? CentreName { get; set; }
+        public string? DistrictName { get; set; }
+        public string? Add1 { get; set; }
+        public string? Add2 { get; set; }
+        public string? Pincode { get; set; }
+        public string? MonthYear { get; set; }
+        /// <summary>Legacy line: centreNo%addressTo%centreName%district%add1%add2%pincode%month-year</summary>
+        public string Line { get; set; } = string.Empty;
+    }
 }

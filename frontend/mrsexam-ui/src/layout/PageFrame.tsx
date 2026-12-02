@@ -17,6 +17,7 @@ export const PageFrame = ({
   return (
     <Stack spacing={2.5}>
       <Box
+        className="no-print"
         sx={{
           display: 'flex',
           flexDirection: { xs: 'column', md: 'row' },
@@ -25,6 +26,7 @@ export const PageFrame = ({
           alignItems: { xs: 'flex-start', md: 'flex-end' },
           pb: 0.5,
           borderBottom: '1px solid rgba(11, 79, 108, 0.12)',
+          '@media print': { display: 'none !important' },
         }}
       >
         <Box>

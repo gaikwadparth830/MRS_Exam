@@ -20,6 +20,7 @@ import { PrathamikRollNumbersPage } from './prathamik/PrathamikRollNumbersPage'
 import { PrathamikReportsPage, isReportNavId } from './prathamik/PrathamikReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { PrathamikUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './prathamik/SelectSessionPage'
 
@@ -153,6 +154,8 @@ export const PrathamikWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <PrathamikBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-centre-list':
         return <CentreListReportPage />
+      case 'report-centre-labels':
+        return <CentreLabelsExportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':

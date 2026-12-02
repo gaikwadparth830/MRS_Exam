@@ -21,6 +21,7 @@ import { PanditRollNumbersPage } from './pandit/PanditRollNumbersPage'
 import { PanditReportsPage, isPanditReportNavId } from './pandit/PanditReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { PanditUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './pandit/SelectSessionPage'
 
@@ -153,6 +154,8 @@ export const PanditWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <PanditBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-centre-list':
         return <CentreListReportPage />
+      case 'report-centre-labels':
+        return <CentreLabelsExportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':

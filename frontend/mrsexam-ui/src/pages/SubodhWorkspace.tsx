@@ -20,6 +20,7 @@ import { SubodhRollNumbersPage } from './subodh/SubodhRollNumbersPage'
 import { SubodhReportsPage, isReportNavId } from './subodh/SubodhReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { SubodhUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './subodh/SelectSessionPage'
 
@@ -153,6 +154,8 @@ export const SubodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <SubodhBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-centre-list':
         return <CentreListReportPage />
+      case 'report-centre-labels':
+        return <CentreLabelsExportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':

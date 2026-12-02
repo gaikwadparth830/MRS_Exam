@@ -20,6 +20,7 @@ import { PraveenRollNumbersPage } from './praveen/PraveenRollNumbersPage'
 import { PraveenReportsPage, isReportNavId } from './praveen/PraveenReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { PraveenUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './praveen/SelectSessionPage'
 
@@ -150,6 +151,8 @@ export const PraveenWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <PraveenBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-centre-list':
         return <CentreListReportPage />
+      case 'report-centre-labels':
+        return <CentreLabelsExportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':

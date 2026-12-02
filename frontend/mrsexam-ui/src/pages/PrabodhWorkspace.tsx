@@ -20,6 +20,7 @@ import { PrabodhRollNumbersPage } from './prabodh/PrabodhRollNumbersPage'
 import { PrabodhReportsPage, isReportNavId } from './prabodh/PrabodhReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { PrabodhUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './prabodh/SelectSessionPage'
 
@@ -153,6 +154,8 @@ export const PrabodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <PrabodhBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-centre-list':
         return <CentreListReportPage />
+      case 'report-centre-labels':
+        return <CentreLabelsExportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':

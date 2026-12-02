@@ -68,6 +68,7 @@ builder.Services.AddScoped<SambhashanResultService>();
 builder.Services.AddScoped<SambhashanReportService>();
 builder.Services.AddScoped<UserWiseFormsReportService>();
 builder.Services.AddScoped<CentreListReportService>();
+builder.Services.AddScoped<CentreLabelsReportService>();
 builder.Services.AddScoped<DistrictUnicodeMigrationService>();
 builder.Services.AddScoped<CentreUnicodeMigrationService>();
 builder.Services.AddScoped<GradeUnicodeMigrationService>();

@@ -20,6 +20,7 @@ import { SambhashanRollNumbersPage } from './sambhashan/SambhashanRollNumbersPag
 import { SambhashanReportsPage, isReportNavId } from './sambhashan/SambhashanReportsPage'
 import { UserWiseFormsReportPage } from './common/UserWiseFormsReportPage'
 import { CentreListReportPage } from './common/CentreListReportPage'
+import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { SambhashanUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './sambhashan/SelectSessionPage'
 
@@ -153,6 +154,8 @@ export const SambhashanWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return <SambhashanBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-centre-list':
         return <CentreListReportPage />
+      case 'report-centre-labels':
+        return <CentreLabelsExportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
