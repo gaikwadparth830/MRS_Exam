@@ -9,6 +9,10 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+:root[data-theme='dark'] {
+  color: #e8f0f5;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -30,4 +34,8 @@ body {
 ::-webkit-scrollbar-thumb {
   background: rgba(11, 79, 108, 0.28);
   border-radius: 999px;
+}
+
+:root[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: rgba(148, 180, 198, 0.35);
 }

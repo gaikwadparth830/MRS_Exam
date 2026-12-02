@@ -4,15 +4,20 @@ import {
   Box,
   Button,
   Container,
+  IconButton,
   Paper,
   Stack,
   TextField,
+  Tooltip,
   Typography,
+  useTheme,
 } from '@mui/material'
+import { DarkModeRounded, LightModeRounded } from '@mui/icons-material'
 
 import monoLogo from '../assets/MONO.png'
 import { ACCESS_TOKEN_KEY, saveAuthClaims, type AuthClaims, type FeatureCode, type ExamModuleCode } from '../auth/permissions'
 import { usePost } from '../hooks'
+import { useThemeMode } from '../theme/ThemeModeProvider'
 
 type LoginRequest = {
   userId: string
@@ -46,6 +51,9 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
   const [form, setForm] = useState<LoginRequest>({ userId: '', password: '' })
   const [validationError, setValidationError] = useState<string | null>(null)
   const { post, error, isLoading } = usePost<LoginResponse, LoginRequest>('/api/Users/validate')
+  const theme = useTheme()
+  const { mode, toggleMode } = useThemeMode()
+  const isDark = mode === 'dark'
 
   const subtitle = useMemo(
     () => 'Sign in to continue Balbodhini examination office work.',
@@ -97,16 +105,40 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
         display: 'grid',
         placeItems: 'center',
         p: 3,
-        background:
-          'radial-gradient(circle at 12% 18%, rgba(11, 79, 108, 0.18), transparent 40%), radial-gradient(circle at 88% 12%, rgba(180, 83, 9, 0.14), transparent 34%), linear-gradient(160deg, #f7fafc 0%, #e7eef3 55%, #d9e5ec 100%)',
+        position: 'relative',
+        background: isDark
+          ? 'radial-gradient(circle at 12% 18%, rgba(94, 179, 212, 0.16), transparent 40%), radial-gradient(circle at 88% 12%, rgba(224, 161, 90, 0.1), transparent 34%), linear-gradient(160deg, #0d1822 0%, #0a141c 55%, #081018 100%)'
+          : 'radial-gradient(circle at 12% 18%, rgba(11, 79, 108, 0.18), transparent 40%), radial-gradient(circle at 88% 12%, rgba(180, 83, 9, 0.14), transparent 34%), linear-gradient(160deg, #f7fafc 0%, #e7eef3 55%, #d9e5ec 100%)',
       }}
     >
+      <Tooltip title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
+        <IconButton
+          onClick={toggleMode}
+          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          sx={{
+            position: 'absolute',
+            top: 16,
+            right: 16,
+            border: `1px solid ${theme.palette.divider}`,
+            borderRadius: 2,
+            color: 'text.primary',
+            bgcolor: isDark ? 'rgba(19, 34, 48, 0.85)' : 'rgba(255,255,255,0.85)',
+            '&:hover': {
+              bgcolor: isDark ? 'rgba(19, 34, 48, 1)' : 'rgba(255,255,255,1)',
+            },
+          }}
+        >
+          {isDark ? <LightModeRounded /> : <DarkModeRounded />}
+        </IconButton>
+      </Tooltip>
       <Container maxWidth="sm">
         <Paper
           sx={{
             p: { xs: 3, md: 4.5 },
             borderRadius: 3,
-            boxShadow: '0 24px 48px rgba(18, 38, 58, 0.12)',
+            boxShadow: isDark
+              ? '0 24px 48px rgba(0, 0, 0, 0.45)'
+              : '0 24px 48px rgba(18, 38, 58, 0.12)',
             overflow: 'hidden',
             position: 'relative',
             '&::before': {

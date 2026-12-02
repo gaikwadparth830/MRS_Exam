@@ -71,6 +71,7 @@ builder.Services.AddScoped<CentreListReportService>();
 builder.Services.AddScoped<DistrictUnicodeMigrationService>();
 builder.Services.AddScoped<CentreUnicodeMigrationService>();
 builder.Services.AddScoped<GradeUnicodeMigrationService>();
+builder.Services.AddScoped<SessionUnicodeMigrationService>();
 builder.Services.AddScoped<PrabodhFormUnicodeMigrationService>();
 
 builder.Services.AddCors(options =>

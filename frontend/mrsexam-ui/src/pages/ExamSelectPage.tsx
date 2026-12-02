@@ -1,7 +1,20 @@
-import { Box, Button, Card, CardActionArea, CardContent, Stack, Typography } from '@mui/material'
+import { DarkModeRounded, LightModeRounded } from '@mui/icons-material'
+import {
+  Box,
+  Button,
+  Card,
+  CardActionArea,
+  CardContent,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+  useTheme,
+} from '@mui/material'
 import { useMemo } from 'react'
 
 import { hasExam, loadAuthClaims } from '../auth/permissions'
+import { useThemeMode } from '../theme/ThemeModeProvider'
 
 export type ExamModule = 'balbodhini' | 'prathamik' | 'praveshika' | 'subodh' | 'prabodh' | 'praveen' | 'pandit' | 'sambhashan'
 
@@ -94,6 +107,9 @@ export const ExamSelectPage = ({ onSelect }: Props) => {
     () => exams.filter((exam) => hasExam(exam.id, claims)),
     [claims],
   )
+  const theme = useTheme()
+  const { mode, toggleMode } = useThemeMode()
+  const isDark = mode === 'dark'
 
   return (
     <Box
@@ -103,12 +119,35 @@ export const ExamSelectPage = ({ onSelect }: Props) => {
         placeItems: 'center',
         px: 2,
         py: 3,
-        background: 'linear-gradient(160deg, #e8f1f6 0%, #f7fafc 55%, #eef6fa 100%)',
+        position: 'relative',
+        background: isDark
+          ? 'linear-gradient(160deg, #0d1822 0%, #0a141c 55%, #081018 100%)'
+          : 'linear-gradient(160deg, #e8f1f6 0%, #f7fafc 55%, #eef6fa 100%)',
       }}
     >
+      <Tooltip title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
+        <IconButton
+          onClick={toggleMode}
+          aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          sx={{
+            position: 'absolute',
+            top: 16,
+            right: 16,
+            border: `1px solid ${theme.palette.divider}`,
+            borderRadius: 2,
+            color: 'text.primary',
+            bgcolor: isDark ? 'rgba(19, 34, 48, 0.85)' : 'rgba(255,255,255,0.85)',
+          }}
+        >
+          {isDark ? <LightModeRounded /> : <DarkModeRounded />}
+        </IconButton>
+      </Tooltip>
       <Stack spacing={3} sx={{ width: '100%', maxWidth: 980 }}>
         <Box textAlign="center">
-          <Typography variant="h4" sx={{ fontFamily: '"Source Serif 4", serif', fontWeight: 700, color: '#0b4f6c' }}>
+          <Typography
+            variant="h4"
+            sx={{ fontFamily: '"Source Serif 4", serif', fontWeight: 700, color: 'primary.main' }}
+          >
             MRS Exam
           </Typography>
           <Typography color="text.secondary" sx={{ mt: 1 }}>
@@ -142,14 +181,16 @@ export const ExamSelectPage = ({ onSelect }: Props) => {
               sx={{
                 height: '100%',
                 border: '1px solid',
-                borderColor: 'rgba(11, 79, 108, 0.12)',
+                borderColor: isDark ? 'rgba(148, 180, 198, 0.16)' : 'rgba(11, 79, 108, 0.12)',
                 borderLeft: `4px solid ${exam.accent}`,
-                bgcolor: exam.tint,
+                bgcolor: isDark ? 'background.paper' : exam.tint,
                 borderRadius: 2,
                 transition: 'transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease',
                 '&:hover': {
                   transform: 'translateY(-3px)',
-                  boxShadow: '0 10px 24px rgba(11, 79, 108, 0.12)',
+                  boxShadow: isDark
+                    ? '0 10px 24px rgba(0, 0, 0, 0.35)'
+                    : '0 10px 24px rgba(11, 79, 108, 0.12)',
                   borderColor: exam.accent,
                 },
               }}
@@ -158,11 +199,15 @@ export const ExamSelectPage = ({ onSelect }: Props) => {
                 <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minHeight: 148 }}>
                   <Typography
                     variant="h5"
-                    sx={{ ...marathiTitleSx, color: exam.accent, lineHeight: 1.25 }}
+                    sx={{
+                      ...marathiTitleSx,
+                      color: isDark ? 'primary.light' : exam.accent,
+                      lineHeight: 1.25,
+                    }}
                   >
                     {exam.nameMr}
                   </Typography>
-                  <Typography variant="subtitle1" fontWeight={700} sx={{ color: '#1f2937' }}>
+                  <Typography variant="subtitle1" fontWeight={700} color="text.primary">
                     {exam.nameEn}
                   </Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 'auto', pt: 1 }}>
@@ -175,7 +220,7 @@ export const ExamSelectPage = ({ onSelect }: Props) => {
         </Box>
 
         {hasExam('balbodhini', claims) ? (
-          <Button variant="text" onClick={() => onSelect('balbodhini')} sx={{ color: '#0b4f6c' }}>
+          <Button variant="text" onClick={() => onSelect('balbodhini')} color="primary">
             Continue with बालबोधिनी / Balbodhini
           </Button>
         ) : null}

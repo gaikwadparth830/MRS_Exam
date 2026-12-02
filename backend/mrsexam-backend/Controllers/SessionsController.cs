@@ -11,11 +11,33 @@ namespace mrsexam_backend.Controllers
     {
         private readonly MrsexamContext _db;
         private readonly SessionService _sessions;
+        private readonly SessionUnicodeMigrationService _unicodeMigration;
 
-        public SessionsController(MrsexamContext db, SessionService sessions)
+        public SessionsController(
+            MrsexamContext db,
+            SessionService sessions,
+            SessionUnicodeMigrationService unicodeMigration)
         {
             _db = db;
             _sessions = sessions;
+            _unicodeMigration = unicodeMigration;
+        }
+
+        // GET: api/sessions/unicode-convert/preview
+        [HttpGet("unicode-convert/preview")]
+        public async Task<IActionResult> PreviewUnicodeConvert(CancellationToken cancellationToken)
+        {
+            return Ok(await _unicodeMigration.PreviewAsync(cancellationToken));
+        }
+
+        // POST: api/sessions/unicode-convert/apply
+        [HttpPost("unicode-convert/apply")]
+        public async Task<IActionResult> ApplyUnicodeConvert(CancellationToken cancellationToken)
+        {
+            var result = await _unicodeMigration.ApplyAsync(cancellationToken);
+            if (result.Errors.Count > 0 && result.SessionsUpdated == 0)
+                return BadRequest(result);
+            return Ok(result);
         }
 
         // GET: api/sessions
