@@ -3,11 +3,13 @@ import { BatchInsertForm } from '../../components/BatchInsertForm'
 
 type Props = {
   defaultSessionNo?: number
+  isLocked?: boolean
 }
 
-export const PrabodhBatchInsertPage = ({ defaultSessionNo }: Props) => (
+export const PrabodhBatchInsertPage = ({ defaultSessionNo, isLocked = false }: Props) => (
   <BatchInsertForm
     defaultSessionNo={defaultSessionNo}
+    isLocked={isLocked}
     resolveCentre={(centreNo) => prabodhApi.resolveCentre(centreNo)}
     batchInsert={(payload) => prabodhApi.batchInsert(payload)}
     messageFromError={prabodhApi.messageFromError}

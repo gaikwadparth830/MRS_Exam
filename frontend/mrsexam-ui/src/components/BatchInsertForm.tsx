@@ -42,6 +42,8 @@ export type CentreRegionResolve = {
 
 type Props = {
   defaultSessionNo?: number
+  /** When result is generated, batch insert is blocked. */
+  isLocked?: boolean
   resolveCentre: (centreNo: string) => Promise<CentreRegionResolve>
   batchInsert: (payload: BatchInsertPayload) => Promise<{ inserted: number }>
   messageFromError: (error: unknown, fallback: string) => string
@@ -73,6 +75,7 @@ const centreNameDisplay = (resolved: CentreRegionResolve | null, centres: Center
  */
 export const BatchInsertForm = ({
   defaultSessionNo,
+  isLocked = false,
   resolveCentre,
   batchInsert,
   messageFromError,
@@ -215,6 +218,10 @@ export const BatchInsertForm = ({
   const onSubmit = async () => {
     setError(null)
     setSuccess(null)
+    if (isLocked) {
+      setError('Result has been generated. Batch insert is locked.')
+      return
+    }
     if (typeof defaultSessionNo !== 'number') {
       setError('Select a default session first.')
       return
@@ -269,12 +276,17 @@ export const BatchInsertForm = ({
       <Card sx={{ maxWidth: 720 }}>
         <CardContent>
           <Stack spacing={2}>
+            {isLocked ? (
+              <Alert severity="warning">
+                Result lock is ON — Batch Insert is disabled until a supervisor resets the result lock.
+              </Alert>
+            ) : null}
             {error ? <Alert severity="error">{error}</Alert> : null}
             {success ? <Alert severity="success">{success}</Alert> : null}
 
             <MarathiPhoneticToggle
               enabled={phoneticAssist}
-              disabled={isSaving}
+              disabled={isSaving || isLocked}
               onChange={setPhoneticAssist}
             />
 
@@ -299,7 +311,7 @@ export const BatchInsertForm = ({
                 centres={centres}
                 value={centreCode}
                 onChange={onCentreChange}
-                disabled={isSaving}
+                disabled={isSaving || isLocked}
               />
               <TextField
                 size="small"
@@ -341,7 +353,7 @@ export const BatchInsertForm = ({
                 type="number"
                 value={startRollNo}
                 onChange={(e) => setStartRollNo(e.target.value)}
-                disabled={isSaving}
+                disabled={isSaving || isLocked}
               />
               <MarathiNameField
                 label="Start name"
@@ -349,6 +361,7 @@ export const BatchInsertForm = ({
                 required={false}
                 phoneticAssist={phoneticAssist}
                 showAssistControls={false}
+                disabled={isSaving || isLocked}
                 onChange={setStartName}
                 helperText=""
               />
@@ -368,7 +381,7 @@ export const BatchInsertForm = ({
                 type="number"
                 value={endRollNo}
                 onChange={(e) => setEndRollNo(e.target.value)}
-                disabled={isSaving}
+                disabled={isSaving || isLocked}
               />
               <MarathiNameField
                 label="End name"
@@ -376,13 +389,14 @@ export const BatchInsertForm = ({
                 required={false}
                 phoneticAssist={phoneticAssist}
                 showAssistControls={false}
+                disabled={isSaving || isLocked}
                 onChange={setEndName}
                 helperText=""
               />
             </Box>
 
             <Stack direction="row" spacing={1.5} sx={{ pt: 1 }}>
-              <Button variant="contained" onClick={() => void onSubmit()} disabled={isSaving}>
+              <Button variant="contained" onClick={() => void onSubmit()} disabled={isSaving || isLocked}>
                 {isSaving ? 'Inserting…' : 'Insert'}
               </Button>
               <Button

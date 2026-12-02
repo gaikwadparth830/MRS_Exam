@@ -21,6 +21,8 @@ import { PageFrame } from '../../layout/PageFrame'
 
 type Props = {
   defaultSessionNo?: number
+  /** Refresh shell lock state after generate sets ResgenBalbodhini. */
+  onResultGenerated?: () => void
 }
 
 const toRegionList = (payload: unknown): Region[] => {
@@ -32,7 +34,7 @@ const toRegionList = (payload: unknown): Region[] => {
   return []
 }
 
-export const BalbodhiniGenerateResultPage = ({ defaultSessionNo }: Props) => {
+export const BalbodhiniGenerateResultPage = ({ defaultSessionNo, onResultGenerated }: Props) => {
   const [regions, setRegions] = useState<Region[]>([])
   const [regionNo, setRegionNo] = useState('')
   const [rows, setRows] = useState<ResultRow[]>([])
@@ -61,7 +63,8 @@ export const BalbodhiniGenerateResultPage = ({ defaultSessionNo }: Props) => {
     try {
       const result = await balbodhiniApi.generateResults(region) as { processed?: number; resgenRun?: number }
       await loadGrid(region)
-      setSuccess(`Processed ${result.processed ?? 0} rows. Run ${result.resgenRun ?? '-'}.`)
+      setSuccess(`Processed ${result.processed ?? 0} rows. Run ${result.resgenRun ?? '-'}. Session is now locked for form/marks entry.`)
+      onResultGenerated?.()
     } catch (err) {
       setError(balbodhiniApi.messageFromError(err, 'Result generation failed.'))
     }
@@ -158,7 +161,7 @@ export const BalbodhiniGenerateResultPage = ({ defaultSessionNo }: Props) => {
   )
 }
 
-export const BalbodhiniResetLockPage = () => {
+export const BalbodhiniResetLockPage = ({ onLockReset }: { onLockReset?: () => void } = {}) => {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
@@ -168,7 +171,8 @@ export const BalbodhiniResetLockPage = () => {
     if (!window.confirm('Reset resgen_balbodhini to N for the default session?')) return
     try {
       await balbodhiniApi.resetLock()
-      setSuccess('Result lock reset to N.')
+      setSuccess('Result lock reset to N. Entry is open again.')
+      onLockReset?.()
     } catch (err) {
       setError(balbodhiniApi.messageFromError(err, 'Unable to reset lock.'))
     }

@@ -123,6 +123,11 @@ namespace mrsexam_backend.Services
                         row.SpecialRank = "FIRST";
                 }
 
+                var trackedSession = await _db.Sessions
+                    .FirstOrDefaultAsync(s => s.SessionNo == session.SessionNo, cancellationToken)
+                    ?? throw new InvalidOperationException("Session not selected.");
+                trackedSession.ResgenPrabodh = "Y";
+
                 await _db.SaveChangesAsync(cancellationToken);
                 await tx.CommitAsync(cancellationToken);
 

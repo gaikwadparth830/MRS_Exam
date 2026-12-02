@@ -110,6 +110,24 @@ export const SubodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     }
   }
 
+  const refreshSessionLock = async () => {
+    try {
+      const current = await subodhApi.getCurrentSession()
+      if (!current) return
+      setCurrentSessionMeta(current)
+      setDefaultSession({
+        sessionNo: current.sessionNo,
+        month: current.month,
+        defa: current.defa,
+        backup: current.backup,
+        resgenSubodh: current.resgenSubodh,
+        resultDate: current.resultDate,
+      } as Session)
+    } catch {
+      // keep existing session state
+    }
+  }
+
   const renderContent = () => {
     const masterKey = masterPageByNav[activeItemId]
     if (masterKey) {
@@ -136,13 +154,18 @@ export const SubodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'set-rolls':
-        return <SubodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" />
+        return <SubodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" isLocked={isLocked} />
       case 'aur-rolls':
-        return <SubodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" />
+        return <SubodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" isLocked={isLocked} />
       case 'clear-rolls':
-        return <SubodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" />
+        return <SubodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" isLocked={isLocked} />
       case 'generate-result':
-        return <SubodhGenerateResultPage defaultSessionNo={defaultSession?.sessionNo} />
+        return (
+          <SubodhGenerateResultPage
+            defaultSessionNo={defaultSession?.sessionNo}
+            onResultGenerated={() => void refreshSessionLock()}
+          />
+        )
       case 'select-session':
         return (
           <SelectSessionPage
@@ -151,7 +174,7 @@ export const SubodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'batch-insert':
-        return <SubodhBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
+        return <SubodhBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} isLocked={isLocked} />
       case 'report-centre-list':
         return <CentreListReportPage />
       case 'report-centre-labels':
@@ -159,7 +182,7 @@ export const SubodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
-        return <SubodhResetLockPage />
+        return <SubodhResetLockPage onLockReset={() => void refreshSessionLock()} />
       case 'correct-marks':
         return <SubodhUpdateMarksPage />
       default: {

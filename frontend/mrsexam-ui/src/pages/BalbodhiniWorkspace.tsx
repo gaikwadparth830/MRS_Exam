@@ -109,6 +109,24 @@ export const BalbodhiniWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     }
   }
 
+  const refreshSessionLock = async () => {
+    try {
+      const current = await balbodhiniApi.getCurrentSession()
+      if (!current) return
+      setCurrentSessionMeta(current)
+      setDefaultSession({
+        sessionNo: current.sessionNo,
+        month: current.month,
+        defa: current.defa,
+        backup: current.backup,
+        resgenBalbodhini: current.resgenBalbodhini,
+        resultDate: current.resultDate,
+      } as Session)
+    } catch {
+      // keep existing session state
+    }
+  }
+
   const renderContent = () => {
     const masterKey = masterPageByNav[activeItemId]
     if (masterKey) {
@@ -135,13 +153,18 @@ export const BalbodhiniWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'set-rolls':
-        return <BalbodhiniRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" />
+        return <BalbodhiniRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" isLocked={isLocked} />
       case 'aur-rolls':
-        return <BalbodhiniRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" />
+        return <BalbodhiniRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" isLocked={isLocked} />
       case 'clear-rolls':
-        return <BalbodhiniRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" />
+        return <BalbodhiniRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" isLocked={isLocked} />
       case 'generate-result':
-        return <BalbodhiniGenerateResultPage defaultSessionNo={defaultSession?.sessionNo} />
+        return (
+          <BalbodhiniGenerateResultPage
+            defaultSessionNo={defaultSession?.sessionNo}
+            onResultGenerated={() => void refreshSessionLock()}
+          />
+        )
       case 'select-session':
         return (
           <SelectSessionPage
@@ -150,7 +173,7 @@ export const BalbodhiniWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'batch-insert':
-        return <BalbodhiniBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
+        return <BalbodhiniBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} isLocked={isLocked} />
       case 'report-centre-list':
         return <CentreListReportPage />
       case 'report-centre-labels':
@@ -158,7 +181,7 @@ export const BalbodhiniWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
-        return <BalbodhiniResetLockPage />
+        return <BalbodhiniResetLockPage onLockReset={() => void refreshSessionLock()} />
       case 'correct-marks':
         return <BalbodhiniUpdateMarksPage />
       default: {

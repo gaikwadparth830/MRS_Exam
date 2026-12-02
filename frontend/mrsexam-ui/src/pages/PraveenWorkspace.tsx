@@ -111,6 +111,24 @@ export const PraveenWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     }
   }
 
+  const refreshSessionLock = async () => {
+    try {
+      const current = await praveenApi.getCurrentSession()
+      if (!current) return
+      setCurrentSessionMeta(current)
+      setDefaultSession({
+        sessionNo: current.sessionNo,
+        month: current.month,
+        defa: current.defa,
+        backup: current.backup,
+        resgenPraveen: current.resgenPraveen,
+        resultDate: current.resultDate,
+      } as Session)
+    } catch {
+      // keep existing session state
+    }
+  }
+
   const renderContent = () => {
     const masterKey = masterPageByNav[activeItemId]
     if (masterKey) {
@@ -139,7 +157,12 @@ export const PraveenWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'set-rolls':
         return <PraveenRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'generate-result':
-        return <PraveenGenerateResultPage defaultSessionNo={defaultSession?.sessionNo} />
+        return (
+          <PraveenGenerateResultPage
+            defaultSessionNo={defaultSession?.sessionNo}
+            onResultGenerated={() => void refreshSessionLock()}
+          />
+        )
       case 'select-session':
         return (
           <SelectSessionPage
@@ -148,7 +171,7 @@ export const PraveenWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'batch-insert':
-        return <PraveenBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
+        return <PraveenBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} isLocked={isLocked} />
       case 'report-centre-list':
         return <CentreListReportPage />
       case 'report-centre-labels':
@@ -156,7 +179,7 @@ export const PraveenWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
-        return <PraveenResetLockPage />
+        return <PraveenResetLockPage onLockReset={() => void refreshSessionLock()} />
       case 'correct-marks':
         return <PraveenUpdateMarksPage />
       default: {

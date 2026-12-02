@@ -20,6 +20,7 @@ import { PageFrame } from '../../layout/PageFrame'
 type Props = {
   defaultSessionNo?: number
   mode?: 'regular' | 'aur' | 'clear'
+  isLocked?: boolean
 }
 
 const toRegionList = (payload: unknown): Region[] => {
@@ -31,7 +32,7 @@ const toRegionList = (payload: unknown): Region[] => {
   return []
 }
 
-export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }: Props) => {
+export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular', isLocked = false }: Props) => {
   const [regions, setRegions] = useState<Region[]>([])
   const [seatRegionNo, setSeatRegionNo] = useState('')
   const [formCentre, setFormCentre] = useState('')
@@ -78,6 +79,10 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
   const onPreviewAndConfirm = async () => {
     setError(null)
     setSuccess(null)
+    if (isLocked) {
+      setError('Result has been generated. Roll number changes are locked.')
+      return
+    }
     const seat = Number(seatRegionNo)
     const first = Number(firstRollNo)
     const last = Number(lastRollNo)
@@ -109,7 +114,7 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
   }
 
   const onCommit = async () => {
-    if (!pendingPayload) return
+    if (isLocked || !pendingPayload) return
     try {
       await balbodhiniApi.commitRolls({ ...pendingPayload, confirmed: true })
       setSuccess(`Assigned rolls ${pendingPayload.firstRollNo}-${pendingPayload.lastRollNo}.`)
@@ -123,6 +128,10 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
   }
 
   const onClear = async () => {
+    if (isLocked) {
+      setError('Result has been generated. Roll number changes are locked.')
+      return
+    }
     if (!formCentre.trim()) {
       setError('Form centre is required.')
       return
@@ -139,6 +148,10 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
   const onAur = async () => {
     setError(null)
     setSuccess(null)
+    if (isLocked) {
+      setError('Result has been generated. Roll number changes are locked.')
+      return
+    }
     const seat = Number(seatRegionNo)
     if (!Number.isFinite(seat) || !formCentre.trim()) {
       setError('Seat region and form centre are required.')
@@ -173,6 +186,7 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
       <Card>
         <CardContent>
           <Stack spacing={2.5}>
+          {isLocked ? <Alert severity="warning">Result lock is ON — Set / Aur / Clear roll numbers are disabled until a supervisor resets the result lock.</Alert> : null}
           {error ? <Alert severity="error">{error}</Alert> : null}
           {success ? <Alert severity="success">{success}</Alert> : null}
 
@@ -187,6 +201,7 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
                 if (Number.isFinite(seat)) void loadNextCentre(seat)
               }}
               SelectProps={{ native: true }}
+              disabled={isLocked}
               sx={{ minWidth: 180 }}
             >
               <option value="" />
@@ -198,6 +213,7 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
               label="Form Centre"
               value={formCentre}
               onChange={(e) => setFormCentre(e.target.value)}
+              disabled={isLocked}
             />
             {mode === 'regular' ? (
               <>
@@ -206,6 +222,7 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
                   type="number"
                   value={firstRollNo}
                   onChange={(e) => setFirstRollNo(e.target.value)}
+                  disabled={isLocked}
                   helperText={suggestedFirst != null ? `Suggested: ${suggestedFirst}` : undefined}
                 />
                 <TextField
@@ -214,14 +231,14 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
                   value={lastRollNo}
                   onChange={(e) => setLastRollNo(e.target.value)}
                 />
-                <Button variant="contained" onClick={() => void onPreviewAndConfirm()}>Preview / Set</Button>
+                <Button variant="contained" disabled={isLocked} onClick={() => void onPreviewAndConfirm()}>Preview / Set</Button>
               </>
             ) : null}
             {mode === 'aur' ? (
-              <Button variant="contained" onClick={() => void onAur()}>Assign Aur Rolls</Button>
+              <Button variant="contained" disabled={isLocked} onClick={() => void onAur()}>Assign Aur Rolls</Button>
             ) : null}
             {mode === 'clear' ? (
-              <Button color="warning" variant="contained" onClick={() => void onClear()}>Clear Rolls</Button>
+              <Button color="warning" variant="contained" disabled={isLocked} onClick={() => void onClear()}>Clear Rolls</Button>
             ) : null}
           </Stack>
           </Stack>
@@ -237,7 +254,7 @@ export const BalbodhiniRollNumbersPage = ({ defaultSessionNo, mode = 'regular' }
         </DialogContent>
         <DialogActions>
           <Button onClick={() => { setConfirmName(null); setPendingPayload(null) }}>Reject</Button>
-          <Button variant="contained" onClick={() => void onCommit()}>Confirm</Button>
+          <Button variant="contained" disabled={isLocked} onClick={() => void onCommit()}>Confirm</Button>
         </DialogActions>
       </Dialog>
     </PageFrame>

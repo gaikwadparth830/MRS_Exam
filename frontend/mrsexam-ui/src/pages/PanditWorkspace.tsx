@@ -112,6 +112,24 @@ export const PanditWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     }
   }
 
+  const refreshSessionLock = async () => {
+    try {
+      const current = await panditApi.getCurrentSession()
+      if (!current) return
+      setCurrentSessionMeta(current)
+      setDefaultSession({
+        sessionNo: current.sessionNo,
+        month: current.month,
+        defa: current.defa,
+        backup: current.backup,
+        resgenPandit: current.resgenPandit,
+        resultDate: current.resultDate,
+      } as Session)
+    } catch {
+      // keep existing session state
+    }
+  }
+
   const renderContent = () => {
     const masterKey = masterPageByNav[activeItemId]
     if (masterKey) {
@@ -142,7 +160,12 @@ export const PanditWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'cross-reference':
         return <PanditCrossReferencePage defaultSessionNo={defaultSession?.sessionNo} />
       case 'generate-result':
-        return <PanditGenerateResultPage defaultSessionNo={defaultSession?.sessionNo} />
+        return (
+          <PanditGenerateResultPage
+            defaultSessionNo={defaultSession?.sessionNo}
+            onResultGenerated={() => void refreshSessionLock()}
+          />
+        )
       case 'select-session':
         return (
           <SelectSessionPage
@@ -151,7 +174,7 @@ export const PanditWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'batch-insert':
-        return <PanditBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
+        return <PanditBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} isLocked={isLocked} />
       case 'report-centre-list':
         return <CentreListReportPage />
       case 'report-centre-labels':
@@ -159,7 +182,7 @@ export const PanditWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
-        return <PanditResetLockPage />
+        return <PanditResetLockPage onLockReset={() => void refreshSessionLock()} />
       case 'correct-marks':
         return <PanditUpdateMarksPage />
       default: {

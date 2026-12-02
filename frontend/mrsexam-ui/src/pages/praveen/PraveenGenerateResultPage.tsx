@@ -21,6 +21,7 @@ import { PageFrame } from '../../layout/PageFrame'
 
 type Props = {
   defaultSessionNo?: number
+  onResultGenerated?: () => void
 }
 
 const toRegionList = (payload: unknown): Region[] => {
@@ -32,7 +33,7 @@ const toRegionList = (payload: unknown): Region[] => {
   return []
 }
 
-export const PraveenGenerateResultPage = ({ defaultSessionNo }: Props) => {
+export const PraveenGenerateResultPage = ({ defaultSessionNo, onResultGenerated }: Props) => {
   const [regions, setRegions] = useState<Region[]>([])
   const [regionNo, setRegionNo] = useState('')
   const [rows, setRows] = useState<ResultRow[]>([])
@@ -62,6 +63,7 @@ export const PraveenGenerateResultPage = ({ defaultSessionNo }: Props) => {
       const result = await praveenApi.generateResults(region) as { processed?: number; sessionWide?: boolean }
       await loadGrid(region)
       setSuccess(`Processed ${result.processed ?? 0} rows session-wide. Lock set (resgen_praveen = Y).`)
+      onResultGenerated?.()
     } catch (err) {
       setError(praveenApi.messageFromError(err, 'Result generation failed.'))
     }
@@ -170,7 +172,7 @@ export const PraveenGenerateResultPage = ({ defaultSessionNo }: Props) => {
   )
 }
 
-export const PraveenResetLockPage = () => {
+export const PraveenResetLockPage = ({ onLockReset }: { onLockReset?: () => void } = {}) => {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
@@ -181,6 +183,7 @@ export const PraveenResetLockPage = () => {
     try {
       await praveenApi.resetLock()
       setSuccess('Result lock reset to N.')
+      onLockReset?.()
     } catch (err) {
       setError(praveenApi.messageFromError(err, 'Unable to reset lock.'))
     }

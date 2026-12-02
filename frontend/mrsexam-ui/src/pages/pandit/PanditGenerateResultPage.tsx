@@ -21,6 +21,7 @@ import { PageFrame } from '../../layout/PageFrame'
 
 type Props = {
   defaultSessionNo?: number
+  onResultGenerated?: () => void
 }
 
 const toRegionList = (payload: unknown): Region[] => {
@@ -32,7 +33,7 @@ const toRegionList = (payload: unknown): Region[] => {
   return []
 }
 
-export const PanditGenerateResultPage = ({ defaultSessionNo }: Props) => {
+export const PanditGenerateResultPage = ({ defaultSessionNo, onResultGenerated }: Props) => {
   const [regions, setRegions] = useState<Region[]>([])
   const [regionNo, setRegionNo] = useState('')
   const [rows, setRows] = useState<ResultRow[]>([])
@@ -57,6 +58,7 @@ export const PanditGenerateResultPage = ({ defaultSessionNo }: Props) => {
       const result = await panditApi.generateResults() as { processed?: number }
       await loadGrid(regionNo ? Number(regionNo) : undefined)
       setSuccess(`Processed ${result.processed ?? 0} rows. Lock set (resgen_pandit = Y).`)
+      onResultGenerated?.()
     } catch (err) {
       setError(panditApi.messageFromError(err, 'Result generation failed.'))
     }
@@ -152,7 +154,7 @@ export const PanditGenerateResultPage = ({ defaultSessionNo }: Props) => {
   )
 }
 
-export const PanditResetLockPage = () => {
+export const PanditResetLockPage = ({ onLockReset }: { onLockReset?: () => void } = {}) => {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
@@ -163,6 +165,7 @@ export const PanditResetLockPage = () => {
     try {
       await panditApi.resetLock()
       setSuccess('Result lock reset to N.')
+      onLockReset?.()
     } catch (err) {
       setError(panditApi.messageFromError(err, 'Unable to reset lock.'))
     }

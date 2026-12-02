@@ -3,11 +3,13 @@ import { BatchInsertForm } from '../../components/BatchInsertForm'
 
 type Props = {
   defaultSessionNo?: number
+  isLocked?: boolean
 }
 
-export const SubodhBatchInsertPage = ({ defaultSessionNo }: Props) => (
+export const SubodhBatchInsertPage = ({ defaultSessionNo, isLocked = false }: Props) => (
   <BatchInsertForm
     defaultSessionNo={defaultSessionNo}
+    isLocked={isLocked}
     resolveCentre={(centreNo) => subodhApi.resolveCentre(centreNo)}
     batchInsert={(payload) => subodhApi.batchInsert(payload)}
     messageFromError={subodhApi.messageFromError}

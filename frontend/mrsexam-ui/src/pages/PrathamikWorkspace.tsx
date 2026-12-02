@@ -110,6 +110,24 @@ export const PrathamikWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     }
   }
 
+  const refreshSessionLock = async () => {
+    try {
+      const current = await prathamikApi.getCurrentSession()
+      if (!current) return
+      setCurrentSessionMeta(current)
+      setDefaultSession({
+        sessionNo: current.sessionNo,
+        month: current.month,
+        defa: current.defa,
+        backup: current.backup,
+        resgenPrathamik: current.resgenPrathamik,
+        resultDate: current.resultDate,
+      } as Session)
+    } catch {
+      // keep existing session state
+    }
+  }
+
   const renderContent = () => {
     const masterKey = masterPageByNav[activeItemId]
     if (masterKey) {
@@ -136,13 +154,18 @@ export const PrathamikWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'set-rolls':
-        return <PrathamikRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" />
+        return <PrathamikRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" isLocked={isLocked} />
       case 'aur-rolls':
-        return <PrathamikRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" />
+        return <PrathamikRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" isLocked={isLocked} />
       case 'clear-rolls':
-        return <PrathamikRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" />
+        return <PrathamikRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" isLocked={isLocked} />
       case 'generate-result':
-        return <PrathamikGenerateResultPage defaultSessionNo={defaultSession?.sessionNo} />
+        return (
+          <PrathamikGenerateResultPage
+            defaultSessionNo={defaultSession?.sessionNo}
+            onResultGenerated={() => void refreshSessionLock()}
+          />
+        )
       case 'select-session':
         return (
           <SelectSessionPage
@@ -151,7 +174,7 @@ export const PrathamikWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'batch-insert':
-        return <PrathamikBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
+        return <PrathamikBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} isLocked={isLocked} />
       case 'report-centre-list':
         return <CentreListReportPage />
       case 'report-centre-labels':
@@ -159,7 +182,7 @@ export const PrathamikWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
-        return <PrathamikResetLockPage />
+        return <PrathamikResetLockPage onLockReset={() => void refreshSessionLock()} />
       case 'correct-marks':
         return <PrathamikUpdateMarksPage />
       default: {

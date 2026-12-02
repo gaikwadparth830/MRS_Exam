@@ -21,6 +21,7 @@ import { PageFrame } from '../../layout/PageFrame'
 
 type Props = {
   defaultSessionNo?: number
+  onResultGenerated?: () => void
 }
 
 const toRegionList = (payload: unknown): Region[] => {
@@ -32,7 +33,7 @@ const toRegionList = (payload: unknown): Region[] => {
   return []
 }
 
-export const PrabodhGenerateResultPage = ({ defaultSessionNo }: Props) => {
+export const PrabodhGenerateResultPage = ({ defaultSessionNo, onResultGenerated }: Props) => {
   const [regions, setRegions] = useState<Region[]>([])
   const [regionNo, setRegionNo] = useState('')
   const [rows, setRows] = useState<ResultRow[]>([])
@@ -61,7 +62,8 @@ export const PrabodhGenerateResultPage = ({ defaultSessionNo }: Props) => {
     try {
       const result = await prabodhApi.generateResults(region) as { processed?: number; resgenRun?: number }
       await loadGrid(region)
-      setSuccess(`Processed ${result.processed ?? 0} rows. Run ${result.resgenRun ?? '-'}.`)
+      setSuccess(`Processed ${result.processed ?? 0} rows. Run ${result.resgenRun ?? '-'}. Session is now locked for form/marks entry.`)
+      onResultGenerated?.()
     } catch (err) {
       setError(prabodhApi.messageFromError(err, 'Result generation failed.'))
     }
@@ -164,7 +166,7 @@ export const PrabodhGenerateResultPage = ({ defaultSessionNo }: Props) => {
   )
 }
 
-export const PrabodhResetLockPage = () => {
+export const PrabodhResetLockPage = ({ onLockReset }: { onLockReset?: () => void } = {}) => {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
@@ -175,6 +177,7 @@ export const PrabodhResetLockPage = () => {
     try {
       await prabodhApi.resetLock()
       setSuccess('Result lock reset to N.')
+      onLockReset?.()
     } catch (err) {
       setError(prabodhApi.messageFromError(err, 'Unable to reset lock.'))
     }

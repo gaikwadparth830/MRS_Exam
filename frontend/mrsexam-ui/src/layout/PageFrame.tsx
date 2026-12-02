@@ -30,11 +30,15 @@ export const PageFrame = ({
         }}
       >
         <Box>
-          <Typography variant="h4" component="h1">
+          <Typography
+            variant="h5"
+            component="h1"
+            sx={{ fontWeight: 650, letterSpacing: '-0.01em', lineHeight: 1.25 }}
+          >
             {title}
           </Typography>
           {description ? (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, maxWidth: 720 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: 720 }}>
               {description}
             </Typography>
           ) : null}

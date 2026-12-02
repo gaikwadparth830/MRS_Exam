@@ -110,6 +110,24 @@ export const PrabodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     }
   }
 
+  const refreshSessionLock = async () => {
+    try {
+      const current = await prabodhApi.getCurrentSession()
+      if (!current) return
+      setCurrentSessionMeta(current)
+      setDefaultSession({
+        sessionNo: current.sessionNo,
+        month: current.month,
+        defa: current.defa,
+        backup: current.backup,
+        resgenPrabodh: current.resgenPrabodh,
+        resultDate: current.resultDate,
+      } as Session)
+    } catch {
+      // keep existing session state
+    }
+  }
+
   const renderContent = () => {
     const masterKey = masterPageByNav[activeItemId]
     if (masterKey) {
@@ -136,13 +154,18 @@ export const PrabodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'set-rolls':
-        return <PrabodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" />
+        return <PrabodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" isLocked={isLocked} />
       case 'aur-rolls':
-        return <PrabodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" />
+        return <PrabodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" isLocked={isLocked} />
       case 'clear-rolls':
-        return <PrabodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" />
+        return <PrabodhRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" isLocked={isLocked} />
       case 'generate-result':
-        return <PrabodhGenerateResultPage defaultSessionNo={defaultSession?.sessionNo} />
+        return (
+          <PrabodhGenerateResultPage
+            defaultSessionNo={defaultSession?.sessionNo}
+            onResultGenerated={() => void refreshSessionLock()}
+          />
+        )
       case 'select-session':
         return (
           <SelectSessionPage
@@ -151,7 +174,7 @@ export const PrabodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'batch-insert':
-        return <PrabodhBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
+        return <PrabodhBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} isLocked={isLocked} />
       case 'report-centre-list':
         return <CentreListReportPage />
       case 'report-centre-labels':
@@ -159,7 +182,7 @@ export const PrabodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
-        return <PrabodhResetLockPage />
+        return <PrabodhResetLockPage onLockReset={() => void refreshSessionLock()} />
       case 'correct-marks':
         return <PrabodhUpdateMarksPage />
       default: {

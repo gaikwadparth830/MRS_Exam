@@ -18,6 +18,7 @@ import { PageFrame } from '../../layout/PageFrame'
 
 type Props = {
   defaultSessionNo?: number
+  isLocked?: boolean
 }
 
 const toList = <T,>(payload: unknown): T[] => {
@@ -30,7 +31,7 @@ const toList = <T,>(payload: unknown): T[] => {
 }
 
 /** Pandit has no region on batch insert — same legacy layout otherwise (no exam field). */
-export const PanditBatchInsertPage = ({ defaultSessionNo }: Props) => {
+export const PanditBatchInsertPage = ({ defaultSessionNo, isLocked = false }: Props) => {
   const [centres, setCentres] = useState<Center[]>([])
   const [centreCode, setCentreCode] = useState('')
   const [startRollNo, setStartRollNo] = useState('')
@@ -69,6 +70,10 @@ export const PanditBatchInsertPage = ({ defaultSessionNo }: Props) => {
   const onSubmit = async () => {
     setError(null)
     setSuccess(null)
+    if (isLocked) {
+      setError('Result has been generated. Batch insert is locked.')
+      return
+    }
     if (typeof defaultSessionNo !== 'number') {
       setError('Select a default session first.')
       return
@@ -113,10 +118,15 @@ export const PanditBatchInsertPage = ({ defaultSessionNo }: Props) => {
       <Card sx={{ maxWidth: 720 }}>
         <CardContent>
           <Stack spacing={2}>
+            {isLocked ? (
+              <Alert severity="warning">
+                Result lock is ON — Batch Insert is disabled until a supervisor resets the result lock.
+              </Alert>
+            ) : null}
             {error ? <Alert severity="error">{error}</Alert> : null}
             {success ? <Alert severity="success">{success}</Alert> : null}
 
-            <MarathiPhoneticToggle enabled={phoneticAssist} disabled={isSaving} onChange={setPhoneticAssist} />
+            <MarathiPhoneticToggle enabled={phoneticAssist} disabled={isSaving || isLocked} onChange={setPhoneticAssist} />
 
             <TextField
               size="small"
@@ -139,7 +149,7 @@ export const PanditBatchInsertPage = ({ defaultSessionNo }: Props) => {
                 centres={centres}
                 value={centreCode}
                 onChange={setCentreCode}
-                disabled={isSaving}
+                disabled={isSaving || isLocked}
               />
               <TextField
                 size="small"
@@ -165,7 +175,7 @@ export const PanditBatchInsertPage = ({ defaultSessionNo }: Props) => {
                 type="number"
                 value={startRollNo}
                 onChange={(e) => setStartRollNo(e.target.value)}
-                disabled={isSaving}
+                disabled={isSaving || isLocked}
               />
               <MarathiNameField
                 label="Start name"
@@ -173,6 +183,7 @@ export const PanditBatchInsertPage = ({ defaultSessionNo }: Props) => {
                 required={false}
                 phoneticAssist={phoneticAssist}
                 showAssistControls={false}
+                disabled={isSaving || isLocked}
                 onChange={setStartName}
                 helperText=""
               />
@@ -192,7 +203,7 @@ export const PanditBatchInsertPage = ({ defaultSessionNo }: Props) => {
                 type="number"
                 value={endRollNo}
                 onChange={(e) => setEndRollNo(e.target.value)}
-                disabled={isSaving}
+                disabled={isSaving || isLocked}
               />
               <MarathiNameField
                 label="End name"
@@ -200,13 +211,14 @@ export const PanditBatchInsertPage = ({ defaultSessionNo }: Props) => {
                 required={false}
                 phoneticAssist={phoneticAssist}
                 showAssistControls={false}
+                disabled={isSaving || isLocked}
                 onChange={setEndName}
                 helperText=""
               />
             </Box>
 
             <Stack direction="row" spacing={1.5} sx={{ pt: 1 }}>
-              <Button variant="contained" disabled={isSaving} onClick={() => void onSubmit()}>
+              <Button variant="contained" disabled={isSaving || isLocked} onClick={() => void onSubmit()}>
                 {isSaving ? 'Inserting…' : 'Insert'}
               </Button>
               <Button variant="outlined" disabled={isSaving} onClick={clearForm}>

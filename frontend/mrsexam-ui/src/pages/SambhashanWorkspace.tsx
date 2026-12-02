@@ -110,6 +110,24 @@ export const SambhashanWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     }
   }
 
+  const refreshSessionLock = async () => {
+    try {
+      const current = await sambhashanApi.getCurrentSession()
+      if (!current) return
+      setCurrentSessionMeta(current)
+      setDefaultSession({
+        sessionNo: current.sessionNo,
+        month: current.month,
+        defa: current.defa,
+        backup: current.backup,
+        resgenSambhashan: current.resgenSambhashan,
+        resultDate: current.resultDate,
+      } as Session)
+    } catch {
+      // keep existing session state
+    }
+  }
+
   const renderContent = () => {
     const masterKey = masterPageByNav[activeItemId]
     if (masterKey) {
@@ -136,13 +154,18 @@ export const SambhashanWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'set-rolls':
-        return <SambhashanRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" />
+        return <SambhashanRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="regular" isLocked={isLocked} />
       case 'aur-rolls':
-        return <SambhashanRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" />
+        return <SambhashanRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="aur" isLocked={isLocked} />
       case 'clear-rolls':
-        return <SambhashanRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" />
+        return <SambhashanRollNumbersPage defaultSessionNo={defaultSession?.sessionNo} mode="clear" isLocked={isLocked} />
       case 'generate-result':
-        return <SambhashanGenerateResultPage defaultSessionNo={defaultSession?.sessionNo} />
+        return (
+          <SambhashanGenerateResultPage
+            defaultSessionNo={defaultSession?.sessionNo}
+            onResultGenerated={() => void refreshSessionLock()}
+          />
+        )
       case 'select-session':
         return (
           <SelectSessionPage
@@ -151,7 +174,7 @@ export const SambhashanWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
           />
         )
       case 'batch-insert':
-        return <SambhashanBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} />
+        return <SambhashanBatchInsertPage defaultSessionNo={defaultSession?.sessionNo} isLocked={isLocked} />
       case 'report-centre-list':
         return <CentreListReportPage />
       case 'report-centre-labels':
@@ -159,7 +182,7 @@ export const SambhashanWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'report-userwise-forms':
         return <UserWiseFormsReportPage defaultSessionNo={defaultSession?.sessionNo} />
       case 'reset-lock':
-        return <SambhashanResetLockPage />
+        return <SambhashanResetLockPage onLockReset={() => void refreshSessionLock()} />
       case 'correct-marks':
         return <SambhashanUpdateMarksPage />
       default: {
