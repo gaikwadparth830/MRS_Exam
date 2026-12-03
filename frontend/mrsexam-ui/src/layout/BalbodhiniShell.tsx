@@ -556,7 +556,17 @@ export const BalbodhiniShell = ({
               <Chip
                 label={`Session ${session?.sessionNo ?? '-'}`}
                 color="primary"
-                variant="outlined"
+                sx={{
+                  fontWeight: 800,
+                  letterSpacing: 0.2,
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
+                  boxShadow: (theme) =>
+                    `0 0 0 2px ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(11, 79, 108, 0.22)'}`,
+                  '& .MuiChip-label': {
+                    px: 1.25,
+                  },
+                }}
               />
               <Chip
                 label={session?.month?.trim() || 'Month -'}

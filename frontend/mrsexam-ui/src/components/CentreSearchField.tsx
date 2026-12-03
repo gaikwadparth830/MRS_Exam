@@ -14,7 +14,8 @@ import {
 } from '../utils/marathiTransliterate'
 
 type BaseProps = {
-  label: string
+  /** Omit or pass "" to hide the TextField label (row label may already name the field). */
+  label?: string
   centres: Center[]
   disabled?: boolean
   helperText?: string
@@ -263,13 +264,15 @@ export const CentreSearchField = (props: Props) => {
         renderInput={(params) => (
           <TextField
             {...params}
-            label={label}
+            label={label?.trim() ? label : undefined}
             placeholder="Type pune / पुणे / english / centre no…"
             helperText={
               helperText
               ?? 'Select one or more centres. Each centre prints on a new page.'
             }
-            InputLabelProps={{ ...params.InputLabelProps, shrink: true }}
+            InputLabelProps={label?.trim()
+              ? { ...params.InputLabelProps, shrink: true }
+              : params.InputLabelProps}
             inputProps={{
               ...params.inputProps,
               lang: 'mr',
@@ -294,15 +297,19 @@ export const CentreSearchField = (props: Props) => {
       renderInput={(params) => (
         <TextField
           {...params}
-          label={label}
+          size="small"
+          label={label?.trim() ? label : undefined}
           placeholder="Type English or Marathi: pune, joshi, ठा/001…"
           helperText={
-            helperText
-            ?? (allowEmpty
-              ? 'Search by code, name, or city — clear for all centres'
-              : 'Search by code, name, or city')
+            helperText === undefined
+              ? (allowEmpty
+                ? 'Search by code, name, or city — clear for all centres'
+                : 'Search by code, name, or city')
+              : (helperText.trim() ? helperText : undefined)
           }
-          InputLabelProps={{ ...params.InputLabelProps, shrink: true }}
+          InputLabelProps={label?.trim()
+            ? { ...params.InputLabelProps, shrink: true }
+            : params.InputLabelProps}
           inputProps={{
             ...params.inputProps,
             lang: 'mr',

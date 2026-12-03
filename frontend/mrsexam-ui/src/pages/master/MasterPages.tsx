@@ -924,19 +924,18 @@ const MasterCrudPage = ({ pageKey }: { pageKey: MasterCrudPageKey }) => {
   }
 
   return (
-    <Box sx={{ maxWidth: 1200 }} aria-label={`${config.title} page`}>
-      <Card elevation={1}>
-        <CardContent>
-          <Stack spacing={3}>
-            <Box>
-              <Typography variant="h5" component="h2" fontWeight={700}>
-                {config.title}
-              </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
-                {config.description}
-              </Typography>
-            </Box>
-
+    <Box sx={{ width: '100%' }} aria-label={`${config.title} page`}>
+      <Card
+        elevation={0}
+        sx={{
+          width: '100%',
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <CardContent sx={{ p: { xs: 1.25, md: 1.5 }, '&:last-child': { pb: { xs: 1.25, md: 1.5 } } }}>
+          <Stack spacing={1.5}>
             <Box component="form" onSubmit={onSubmit}>
               {(config.title === 'Region Master'
                 || config.title === 'District Master'

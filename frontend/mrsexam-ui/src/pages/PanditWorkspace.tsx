@@ -134,7 +134,7 @@ export const PanditWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     const masterKey = masterPageByNav[activeItemId]
     if (masterKey) {
       return (
-        <PageFrame title={masterKey} description="Shared master data used by Pandit operations.">
+        <PageFrame dense title={masterKey}>
           <MasterMenuPage pageKey={masterKey} />
         </PageFrame>
       )

@@ -25,6 +25,8 @@ import { CentersService, type Center } from '../../api/generatedClient'
 import { CentreSearchField } from '../../components/CentreSearchField'
 import { CURRENT_USER_ID_KEY } from '../../auth/permissions'
 import { useCentreScope } from '../../auth/useCentreScope'
+import { FormEntryFieldRow } from '../../components/FormEntryFieldRow'
+import { FormEntryReadonlyMeta } from '../../components/FormEntryReadonlyMeta'
 import { MarathiNameField, MarathiPhoneticToggle } from '../../components/MarathiNameField'
 import { CandidateSearchDialog } from '../../components/CandidateSearchDialog'
 import { PageFrame } from '../../layout/PageFrame'
@@ -143,28 +145,9 @@ type PaperSlotProps = {
 const PaperSlot = ({ label, roll, session, marks, readOnly, onChange }: PaperSlotProps) => (
   <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' } }}>
     <Typography variant="body2" sx={{ gridColumn: '1 / -1', fontWeight: 600 }}>{label}</Typography>
-    <TextField
-      label="Roll"
-      size="small"
-      value={roll ?? ''}
-      disabled={readOnly}
-      onChange={(e) => onChange('roll', e.target.value)}
-    />
-    <TextField
-      label="Session"
-      size="small"
-      value={session ?? ''}
-      disabled={readOnly}
-      onChange={(e) => onChange('session', e.target.value)}
-    />
-    <TextField
-      label="Marks"
-      size="small"
-      value={marks ?? ''}
-      disabled={readOnly}
-      onChange={(e) => onChange('marks', e.target.value)}
-      helperText="Prior session only; 0–100 or A"
-    />
+    <TextField label="Roll" size="small" value={roll ?? ''} disabled={readOnly} onChange={(e) => onChange('roll', e.target.value)} />
+    <TextField label="Session" size="small" value={session ?? ''} disabled={readOnly} onChange={(e) => onChange('session', e.target.value)} />
+    <TextField label="Marks" size="small" value={marks ?? ''} disabled={readOnly} onChange={(e) => onChange('marks', e.target.value)} />
   </Box>
 )
 
@@ -175,27 +158,25 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
   const [originalRoll, setOriginalRoll] = useState<number | null>(null)
   const [mode, setMode] = useState<'view' | 'new' | 'edit'>('view')
   const [centres, setCentres] = useState<Center[]>([])
-  // filtered below
   const [formCentreInfo, setFormCentreInfo] = useState<CentreResolve | null>(null)
   const [examCentreInfo, setExamCentreInfo] = useState<CentreResolve | null>(null)
   const [centreCount, setCentreCount] = useState(0)
   const [searchName, setSearchName] = useState('')
-  const [nameSearchOpen, setNameSearchOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [nameSearchOpen, setNameSearchOpen] = useState(false)
   const [phoneticAssist, setPhoneticAssist] = useState(
     () => localStorage.getItem(PHONETIC_ASSIST_KEY) !== 'N',
   )
-  const currentUserId = localStorage.getItem(CURRENT_USER_ID_KEY)?.trim() ?? ''
   const { centreLimited, defaultCentre, filterOptions } = useCentreScope()
-  const centreOptions = useMemo(() => filterOptions(centres), [centres, filterOptions])
-  const centreFieldLocked = centreLimited && centreOptions.length <= 1
+  const currentUserId = localStorage.getItem(CURRENT_USER_ID_KEY)?.trim() ?? ''
   const activeSessionNo = defaultSessionNo
   const readOnly = isLocked || mode === 'view'
 
   const loadRows = async () => {
     setIsLoading(true)
+    setError(null)
     try {
       const list = (await panditApi.listCandidates()).map(normalizeCandidate)
       setRows(list)
@@ -231,6 +212,12 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
     }
     void panditApi.countForCentre(centre).then((c) => setCentreCount(c)).catch(() => setCentreCount(0))
   }, [form.formCentre])
+
+  const centreOptions = useMemo(
+    () => filterOptions(centres.slice().sort((a, b) => (a.centreNo ?? '').localeCompare(b.centreNo ?? ''))),
+    [centres, filterOptions],
+  )
+  const centreFieldLocked = centreLimited && centreOptions.length <= 1
 
   const onPhoneticAssistChange = (enabled: boolean) => {
     setPhoneticAssist(enabled)
@@ -443,138 +430,201 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
 
   const portion = (form.flgPortion ?? 'N').toUpperCase()
   const khand = (form.khandAppearing ?? 'I').toUpperCase()
+  const modeHint = mode === 'new' ? 'New entry' : mode === 'edit' ? 'Editing' : 'Viewing'
 
   return (
     <PageFrame
-      title="Form Entry"
-      description="Pandit candidates (Roll No + Session PK). No gender / Sr No. Region comes from form centre."
+      dense
+      title="Examination Form Entry · पंडित"
       actions={(
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <Chip label={`Session ${activeSessionNo ?? '-'}`} color="primary" variant="outlined" />
-          <Chip label={`Centre forms ${centreCount}`} variant="outlined" />
-          <Chip label={`Concession ${form.concessionFlag ?? 'N'}`} variant="outlined" />
-          {centreLimited ? <Chip label="Centre-limited user" color="info" /> : null}
-          {isLocked ? <Chip label="Result lock ON" color="warning" /> : null}
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+          <Chip
+            size="small"
+            color="default"
+            variant="outlined"
+            label={`Centre forms: ${form.formCentre?.trim() ? centreCount : '—'}`}
+          />
+          <Chip size="small" label={modeHint} variant="outlined" />
+          {centreLimited ? <Chip size="small" label="Centre-limited" color="info" /> : null}
+          {isLocked ? <Chip size="small" label="Result lock ON" color="warning" /> : null}
+          <MarathiPhoneticToggle
+            enabled={phoneticAssist}
+            onChange={onPhoneticAssistChange}
+          />
         </Stack>
       )}
     >
-      <Card>
-        <CardContent>
-          <Stack spacing={2.5}>
-            {error ? <Alert severity="error">{error}</Alert> : null}
-            {success ? <Alert severity="success">{success}</Alert> : null}
-
-            <MarathiPhoneticToggle
-              enabled={phoneticAssist}
-              onChange={onPhoneticAssistChange}
-            />
+      <Card
+        sx={{
+          width: '100%',
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <CardContent sx={{ p: { xs: 1.25, md: 1.5 }, '&:last-child': { pb: { xs: 1.25, md: 1.5 } } }}>
+          <Stack spacing={1.25}>
+            {error ? <Alert severity="error" sx={{ py: 0.25 }}>{error}</Alert> : null}
+            {success ? <Alert severity="success" sx={{ py: 0.25 }}>{success}</Alert> : null}
 
             <Box
               sx={{
                 display: 'grid',
-                gap: 2,
-                gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
+                gap: 1.1,
+                p: { xs: 1, md: 1.25 },
+                borderRadius: 1.5,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: (theme) =>
+                  theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(11, 79, 108, 0.03)',
               }}
             >
-              <TextField
-                label="Roll No"
-                value={form.rollNo || ''}
-                disabled={readOnly && mode !== 'new'}
-                onChange={(e) => setForm((c) => ({ ...c, rollNo: Number(e.target.value) || 0 }))}
-                required
+              <FormEntryReadonlyMeta
+                rollEditable
+                rollNo={form.rollNo}
+                rollDisabled={readOnly && mode !== 'new'}
+                onRollChange={(rollNo) => setForm((c) => ({ ...c, rollNo }))}
+                showEnteredBy={false}
               />
-              <MarathiNameField
-                label="Name"
-                value={form.name ?? ''}
-                disabled={readOnly}
-                phoneticAssist={phoneticAssist}
-                sx={marathiNameFieldSx}
-                onChange={(value) => setForm((c) => ({ ...c, name: value }))}
-              />
-              <TextField
-                select
-                label="Khand Appearing"
-                value={form.khandAppearing ?? 'I'}
-                disabled={readOnly}
-                SelectProps={{ native: true }}
-                onChange={(e) => setForm((c) => ({ ...c, khandAppearing: e.target.value }))}
+
+              <FormEntryFieldRow label="Name" required>
+                <MarathiNameField
+                  value={form.name ?? ''}
+                  disabled={readOnly}
+                  phoneticAssist={phoneticAssist}
+                  showAssistControls={false}
+                  onChange={(value) => setForm((c) => ({ ...c, name: value }))}
+                  helperText={
+                    phoneticAssist
+                      ? 'Type English (e.g. hemalata), then Space to convert to Marathi.'
+                      : 'Enter Marathi with keyboard.'
+                  }
+                />
+              </FormEntryFieldRow>
+
+              <Box
+                sx={{
+                  display: 'grid',
+                  gap: 1.1,
+                  gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+                }}
               >
-                <option value="I">I</option>
-                <option value="II">II</option>
-              </TextField>
-              <TextField
-                select
-                label="Portion"
-                value={form.flgPortion ?? 'N'}
-                disabled={readOnly}
-                SelectProps={{ native: true }}
-                onChange={(e) => setForm((c) => ({ ...c, flgPortion: e.target.value }))}
-              >
-                <option value="N">NEW (N)</option>
-                <option value="O">OLD (O)</option>
-              </TextField>
-              <TextField
-                select
-                label="Und Flag"
-                value={form.undFlag ?? 'N'}
-                disabled={readOnly}
-                SelectProps={{ native: true }}
-                onChange={(e) => setForm((c) => ({ ...c, undFlag: e.target.value }))}
-              >
-                <option value="N">N</option>
-                <option value="Y">Y</option>
-              </TextField>
-              <TextField
-                label="Und Class"
-                value={form.undClass ?? ''}
-                disabled={readOnly || (form.undFlag ?? 'N').toUpperCase() !== 'Y'}
-                onChange={(e) => setForm((c) => ({ ...c, undClass: e.target.value }))}
-              />
-              <CentreSearchField
-                label="Form Centre"
-                value={form.formCentre ?? ''}
-                centres={centreOptions}
-                disabled={readOnly || centreFieldLocked}
-                allowEmpty={!centreLimited}
-                helperText={centreLimited ? 'Limited to your assigned centre(s).' : formCentreInfo?.display ?? (formCentreInfo?.isClosed ? 'Closed' : undefined)}
-                onChange={(v) => void onFormCentreChange(v)}
-              />
-              <CentreSearchField
-                label="Exam Centre"
-                value={form.examCentre ?? ''}
-                centres={centreOptions}
-                disabled={readOnly || centreFieldLocked}
-                allowEmpty={!centreLimited}
-                helperText={examCentreInfo?.display}
-                onChange={(v) => void onExamCentreChange(v)}
-              />
-              <TextField
-                label="Concession Flag"
-                value={form.concessionFlag ?? 'N'}
-                disabled
-                helperText="Set on save / check"
-              />
+                <FormEntryFieldRow label="Khand Appearing">
+                  <TextField
+                    select
+                    size="small"
+                    value={form.khandAppearing ?? 'I'}
+                    disabled={readOnly}
+                    SelectProps={{ native: true }}
+                    fullWidth
+                    onChange={(e) => setForm((c) => ({ ...c, khandAppearing: e.target.value }))}
+                  >
+                    <option value="I">I</option>
+                    <option value="II">II</option>
+                  </TextField>
+                </FormEntryFieldRow>
+                <FormEntryFieldRow label="Portion">
+                  <TextField
+                    select
+                    size="small"
+                    value={form.flgPortion ?? 'N'}
+                    disabled={readOnly}
+                    SelectProps={{ native: true }}
+                    fullWidth
+                    onChange={(e) => setForm((c) => ({ ...c, flgPortion: e.target.value }))}
+                  >
+                    <option value="N">NEW (N)</option>
+                    <option value="O">OLD (O)</option>
+                  </TextField>
+                </FormEntryFieldRow>
+                <FormEntryFieldRow label="Und Flag">
+                  <TextField
+                    select
+                    size="small"
+                    value={form.undFlag ?? 'N'}
+                    disabled={readOnly}
+                    SelectProps={{ native: true }}
+                    fullWidth
+                    onChange={(e) => setForm((c) => ({ ...c, undFlag: e.target.value }))}
+                  >
+                    <option value="N">N</option>
+                    <option value="Y">Y</option>
+                  </TextField>
+                </FormEntryFieldRow>
+                <FormEntryFieldRow label="Und Class">
+                  <TextField
+                    size="small"
+                    value={form.undClass ?? ''}
+                    disabled={readOnly || (form.undFlag ?? 'N').toUpperCase() !== 'Y'}
+                    fullWidth
+                    onChange={(e) => setForm((c) => ({ ...c, undClass: e.target.value }))}
+                  />
+                </FormEntryFieldRow>
+              </Box>
+
+              <FormEntryFieldRow label="Form Filled From Centre" required>
+                <CentreSearchField
+                  centres={centreOptions}
+                  value={form.formCentre ?? ''}
+                  disabled={readOnly || centreFieldLocked}
+                  allowEmpty={!centreLimited}
+                  helperText=""
+                  onChange={(v) => void onFormCentreChange(v)}
+                />
+                {centreLimited ? (
+                  <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                    Limited to your assigned centre(s).
+                  </Typography>
+                ) : null}
+              </FormEntryFieldRow>
+
+              <FormEntryFieldRow label="Centre Chosen For Exam" required>
+                <CentreSearchField
+                  centres={centreOptions}
+                  value={form.examCentre ?? ''}
+                  disabled={readOnly || centreFieldLocked}
+                  allowEmpty={!centreLimited}
+                  helperText=""
+                  onChange={(v) => void onExamCentreChange(v)}
+                />
+              </FormEntryFieldRow>
+
+              <FormEntryFieldRow label="Concession Flag">
+                <TextField
+                  size="small"
+                  value={form.concessionFlag ?? 'N'}
+                  InputProps={{ readOnly: true }}
+                  helperText="Set on save / check"
+                  fullWidth
+                />
+              </FormEntryFieldRow>
             </Box>
 
-            <Accordion defaultExpanded={false}>
+            <Accordion defaultExpanded={false} disableGutters sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, '&:before': { display: 'none' } }}>
               <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                <Typography fontWeight={600}>Address</Typography>
+                <Typography fontWeight={600} variant="body2">Address</Typography>
               </AccordionSummary>
-              <AccordionDetails>
-                <Stack spacing={1.5}>
-                  <TextField label="Add1" value={form.add1 ?? ''} disabled={readOnly} onChange={(e) => setForm((c) => ({ ...c, add1: e.target.value }))} />
-                  <TextField label="Add2" value={form.add2 ?? ''} disabled={readOnly} onChange={(e) => setForm((c) => ({ ...c, add2: e.target.value }))} />
-                  <TextField label="Add3" value={form.add3 ?? ''} disabled={readOnly} onChange={(e) => setForm((c) => ({ ...c, add3: e.target.value }))} />
+              <AccordionDetails sx={{ pt: 0 }}>
+                <Stack spacing={1}>
+                  <FormEntryFieldRow label="Add1">
+                    <TextField size="small" value={form.add1 ?? ''} disabled={readOnly} fullWidth onChange={(e) => setForm((c) => ({ ...c, add1: e.target.value }))} />
+                  </FormEntryFieldRow>
+                  <FormEntryFieldRow label="Add2">
+                    <TextField size="small" value={form.add2 ?? ''} disabled={readOnly} fullWidth onChange={(e) => setForm((c) => ({ ...c, add2: e.target.value }))} />
+                  </FormEntryFieldRow>
+                  <FormEntryFieldRow label="Add3">
+                    <TextField size="small" value={form.add3 ?? ''} disabled={readOnly} fullWidth onChange={(e) => setForm((c) => ({ ...c, add3: e.target.value }))} />
+                  </FormEntryFieldRow>
                 </Stack>
               </AccordionDetails>
             </Accordion>
 
-            <Accordion defaultExpanded>
+            <Accordion defaultExpanded disableGutters sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1, '&:before': { display: 'none' } }}>
               <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                <Typography fontWeight={600}>Paper slots (prior roll / session / marks)</Typography>
+                <Typography fontWeight={600} variant="body2">Paper slots (prior roll / session / marks)</Typography>
               </AccordionSummary>
-              <AccordionDetails>
-                <Stack spacing={2}>
+              <AccordionDetails sx={{ pt: 0 }}>
+                <Stack spacing={1.25}>
                   {(portion === 'N' && khand === 'I') || (portion === 'O' && khand === 'I') ? (
                     <>
                       <PaperSlot label="Paper 1" roll={form.rollNo1} session={form.sessionNo1} marks={form.marks1} readOnly={readOnly} onChange={(f, v) => setSlot(1, f, v)} />
@@ -606,10 +656,14 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
               </AccordionDetails>
             </Accordion>
 
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Button variant="outlined" disabled={rows.length === 0} onClick={() => showRow(index - 1)}>Prev</Button>
-              <Button variant="outlined" disabled={rows.length === 0} onClick={() => showRow(index + 1)}>Next</Button>
-              <Button variant="contained" disabled={isLocked} onClick={() => {
+            <Stack
+              direction="row"
+              spacing={0.75}
+              flexWrap="wrap"
+              useFlexGap
+              alignItems="center"
+            >
+              <Button size="small" variant="contained" disabled={isLocked} onClick={() => {
                 setMode('new')
                 setOriginalRoll(null)
                 const preferred = centreLimited ? defaultCentre : ''
@@ -619,54 +673,61 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
                   examCentre: preferred,
                 })
               }}>New</Button>
-              <Button variant="outlined" disabled={isLocked || !form.rollNo} onClick={() => {
+              <Button size="small" variant="outlined" disabled={isLocked || !form.rollNo} onClick={() => {
                 setMode('edit')
                 setOriginalRoll(form.rollNo)
-              }}>Edit</Button>
-              <Button variant="contained" color="success" disabled={readOnly || mode === 'view'} onClick={() => void onSave()}>Save</Button>
-              <Button variant="text" onClick={() => {
+              }}>Update</Button>
+              <Button size="small" variant="contained" color="success" disabled={readOnly || mode === 'view'} onClick={() => void onSave()}>Save</Button>
+              <Button size="small" variant="outlined" onClick={() => {
                 if (rows[index]) {
                   setForm(rows[index])
                   setOriginalRoll(rows[index].rollNo)
                 }
                 setMode('view')
               }}>Undo</Button>
-              <Button variant="outlined" color="error" disabled={isLocked || !form.rollNo} onClick={() => void onDelete()}>Delete</Button>
-              <Button variant="outlined" disabled={!form.rollNo} onClick={() => void onCheckConcession()}>Check Concession</Button>
+              <Button size="small" variant="outlined" color="error" disabled={isLocked || !form.rollNo} onClick={() => void onDelete()}>Delete</Button>
+              <Button size="small" variant="outlined" disabled={!form.rollNo} onClick={() => void onCheckConcession()}>Check Concession</Button>
+              <Box sx={{ flex: 1, minWidth: 8 }} />
+              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(0)}>First</Button>
+              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(index - 1)}>Prev</Button>
+              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(index + 1)}>Next</Button>
+              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(rows.length - 1)}>Last</Button>
+              <Button size="small" variant="outlined" onClick={() => setNameSearchOpen(true)}>Search</Button>
+              <Button size="small" variant="text" onClick={() => void loadRows()}>{isLoading ? 'Loading...' : 'Reload'}</Button>
+              {rows.length > 0 ? (
+                <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+                  Record {index + 1} of {rows.length}
+                  {form.rollNo ? ` · Roll ${form.rollNo}` : ''}
+                </Typography>
+              ) : null}
             </Stack>
 
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <Button size="small" variant="outlined" onClick={() => setNameSearchOpen(true)}>Search</Button>
-            <Button size="small" variant="text" onClick={() => void loadRows()}>{isLoading ? 'Loading...' : 'Reload'}</Button>
-          </Stack>
-
-          <CandidateSearchDialog
-            open={nameSearchOpen}
-            onClose={() => setNameSearchOpen(false)}
-            phoneticAssist={phoneticAssist}
-            onPhoneticAssistChange={onPhoneticAssistChange}
-            searchByCentre={async (q) => (await panditApi.searchByCentre(q)).map(normalizeCandidate)}
-            searchByName={async (q) => (await panditApi.searchByName(q)).map(normalizeCandidate)}
-            searchByRoll={async (q) => (await panditApi.searchByRoll(q)).map(normalizeCandidate)}
-            getRowKey={(row) => String(row.rollNo)}
-            columns={[
-              { id: 'name', label: 'Name', render: (r) => r.name || '-' },
-              { id: 'rollNo', label: 'Roll', width: 80, render: (r) => r.rollNo ?? '-' },
-              { id: 'khand', label: 'Khand', width: 80, render: (r) => r.khandAppearing || '-' },
-              { id: 'centre', label: 'Form Centre', render: (r) => r.formCentre || '-' },
-            ]}
-            onSelect={(row) => {
-              setRows([row])
-              setIndex(0)
-              setForm(row)
-              setOriginalRoll(row.rollNo)
-              setMode('view')
-              setSearchName(row.name ?? '')
-              setSuccess(`Selected: ${row.name ?? ''}`)
-              setError(null)
-            }}
-          />
-
+            <CandidateSearchDialog
+              open={nameSearchOpen}
+              onClose={() => setNameSearchOpen(false)}
+              phoneticAssist={phoneticAssist}
+              onPhoneticAssistChange={onPhoneticAssistChange}
+              searchByCentre={async (q) => (await panditApi.searchByCentre(q)).map(normalizeCandidate)}
+              searchByName={async (q) => (await panditApi.searchByName(q)).map(normalizeCandidate)}
+              searchByRoll={async (q) => (await panditApi.searchByRoll(q)).map(normalizeCandidate)}
+              getRowKey={(row) => String(row.rollNo)}
+              columns={[
+                { id: 'name', label: 'Name', render: (r) => r.name || '-' },
+                { id: 'rollNo', label: 'Roll', width: 80, render: (r) => r.rollNo ?? '-' },
+                { id: 'khand', label: 'Khand', width: 80, render: (r) => r.khandAppearing || '-' },
+                { id: 'centre', label: 'Form Centre', render: (r) => r.formCentre || '-' },
+              ]}
+              onSelect={(row) => {
+                setRows([row])
+                setIndex(0)
+                setForm(row)
+                setOriginalRoll(row.rollNo)
+                setMode('view')
+                setSearchName(row.name ?? '')
+                setSuccess(`Selected: ${row.name ?? ''}`)
+                setError(null)
+              }}
+            />
           </Stack>
         </CardContent>
       </Card>

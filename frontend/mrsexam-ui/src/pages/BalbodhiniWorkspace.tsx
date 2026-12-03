@@ -131,7 +131,7 @@ export const BalbodhiniWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     const masterKey = masterPageByNav[activeItemId]
     if (masterKey) {
       return (
-        <PageFrame title={masterKey} description="Shared master data used by Balbodhini operations.">
+        <PageFrame dense title={masterKey}>
           <MasterMenuPage pageKey={masterKey} />
         </PageFrame>
       )

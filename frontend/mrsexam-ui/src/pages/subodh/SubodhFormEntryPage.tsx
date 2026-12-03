@@ -8,7 +8,6 @@ import {
   Chip,
   FormControl,
   FormControlLabel,
-  InputLabel,
   MenuItem,
   Radio,
   RadioGroup,
@@ -28,9 +27,15 @@ import { CentersService, type Center } from '../../api/generatedClient'
 import { CentreSearchField } from '../../components/CentreSearchField'
 import { CURRENT_USER_ID_KEY } from '../../auth/permissions'
 import { useCentreScope } from '../../auth/useCentreScope'
+import { FormEntryAutoValue } from '../../components/FormEntryAutoValue'
+import { FormEntryFieldRow } from '../../components/FormEntryFieldRow'
+import { FormEntryReadonlyMeta } from '../../components/FormEntryReadonlyMeta'
 import { MarathiNameField, MarathiPhoneticToggle } from '../../components/MarathiNameField'
 import { CandidateSearchDialog } from '../../components/CandidateSearchDialog'
+import { useRegions } from '../../hooks/useRegions'
 import { PageFrame } from '../../layout/PageFrame'
+import { formEntryRegionDisplay } from '../../utils/formatRegionDisplay'
+import { mergeCentreRegion, normalizeCentreResolve } from '../../utils/normalizeCentreResolve'
 import {
   containsDevanagari,
   marathiNameFieldSx,
@@ -100,6 +105,7 @@ const resolveCentreCode = async (code: string): Promise<CentreResolve> => {
 }
 
 export const SubodhFormEntryPage = ({ defaultSessionNo, isLocked = false }: Props) => {
+  const { regions, regionFromDistrictName } = useRegions()
   const [rows, setRows] = useState<Candidate[]>([])
   const [index, setIndex] = useState(0)
   const [form, setForm] = useState<Candidate>(() => emptyForm(defaultSessionNo))
@@ -246,8 +252,10 @@ export const SubodhFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
       city: centre.city,
       display: name ? `${name}, ${city}` : city,
       districtName: centre.districtName,
-      regionNo: null,
-      regionName: null,
+      ...(() => {
+        const region = regionFromDistrictName(centre.districtName)
+        return { regionNo: region.regionNo, regionName: region.regionName }
+      })(),
       isClosed: (centre.closeFlag ?? '').trim().toUpperCase() === 'Y',
     }
   }
@@ -261,17 +269,22 @@ export const SubodhFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
   // Keep Form/Exam Centre Name fields in sync when navigating rows or centres load.
   useEffect(() => {
     const formCode = form.formCentre?.trim() ?? ''
-    setFormCentreInfo(formCode ? centreDisplayFromList(formCode) : null)
+    const localHint = formCode ? centreDisplayFromList(formCode) : null
+    setFormCentreInfo(localHint)
     if (!formCode) return
     void resolveCentreCode(formCode)
       .then((resolved) => {
-        setFormCentreInfo(resolved)
+        const merged = mergeCentreRegion(
+          normalizeCentreResolve(resolved as unknown as Record<string, unknown>) as CentreResolve,
+          localHint,
+        )
+        setFormCentreInfo(merged)
         setForm((current) => (
           current.formCentre?.trim() === formCode
             ? {
                 ...current,
-                formCentre: resolved.centreNo,
-                regionNo: resolved.regionNo ?? current.regionNo ?? null,
+                formCentre: merged.centreNo,
+                regionNo: merged.regionNo ?? null,
               }
             : current
         ))
@@ -280,7 +293,7 @@ export const SubodhFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
         // Keep local display if API resolve fails.
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.formCentre, centres])
+  }, [form.formCentre, centres, regionFromDistrictName])
 
   useEffect(() => {
     const examCode = form.examCentre?.trim() ?? ''
@@ -288,7 +301,7 @@ export const SubodhFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
     if (!examCode) return
     void resolveCentreCode(examCode)
       .then((resolved) => {
-        setExamCentreInfo(resolved)
+        setExamCentreInfo(normalizeCentreResolve(resolved as unknown as Record<string, unknown>) as CentreResolve)
         setForm((current) => (
           current.examCentre?.trim() === examCode
             ? { ...current, examCentre: resolved.centreNo }
@@ -319,6 +332,7 @@ export const SubodhFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
     setForm((current) => ({
       ...current,
       formCentre: value,
+      regionNo: local?.regionNo ?? null,
       examCentre: mode === 'new' || mode === 'edit' ? value : current.examCentre,
     }))
     if (mode === 'new' || mode === 'edit') {
@@ -327,7 +341,12 @@ export const SubodhFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
     if (!code) return
 
     try {
-      const resolved = await resolveCentreCode(code)
+      const resolved = mergeCentreRegion(
+        normalizeCentreResolve(
+          (await resolveCentreCode(code)) as unknown as Record<string, unknown>,
+        ) as CentreResolve,
+        local,
+      )
       setFormCentreInfo(resolved)
       setForm((current) => ({
         ...current,
@@ -356,7 +375,7 @@ export const SubodhFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
 
     try {
       const resolved = await resolveCentreCode(code)
-      setExamCentreInfo(resolved)
+      setExamCentreInfo(normalizeCentreResolve(resolved as unknown as Record<string, unknown>) as CentreResolve)
       setForm((current) => ({ ...current, examCentre: resolved.centreNo }))
     } catch (err) {
       if (!local) {
@@ -476,184 +495,200 @@ export const SubodhFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
     }
   }
 
+  const regionDisplay = formEntryRegionDisplay(formCentreInfo, form.regionNo, regions)
+
+  const modeHint = mode === 'new' ? 'New entry' : mode === 'edit' ? 'Editing' : 'Viewing'
+
   return (
     <PageFrame
-      title="Form Entry"
-      description="Add, update, search, and delete Subodh candidates for the default session. Roll numbers are assigned later."
+      dense
+      title="Examination Form Entry · सुबोध"
       actions={(
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <Chip label={`Session ${activeSessionNo ?? '-'}`} color="primary" variant="outlined" />
-          <Chip label={`Centre forms ${centreCount}`} variant="outlined" />
-          {centreLimited ? <Chip label="Centre-limited user" color="info" /> : null}
-          {isLocked ? <Chip label="Result lock ON" color="warning" /> : null}
-        </Stack>
-      )}
-    >
-      <Card>
-        <CardContent>
-          <Stack spacing={2.5}>
-          {error ? <Alert severity="error">{error}</Alert> : null}
-          {success ? <Alert severity="success">{success}</Alert> : null}
-          {typeof activeSessionNo !== 'number' ? (
-            <Alert severity="warning">Session not selected. Waiting for default session…</Alert>
-          ) : null}
-
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+          <Chip
+            size="small"
+            color="default"
+            variant="outlined"
+            label={`Centre forms: ${form.formCentre?.trim() ? centreCount : '—'}`}
+          />
+          <Chip size="small" label={modeHint} variant="outlined" />
+          {centreLimited ? <Chip size="small" label="Centre-limited" color="info" /> : null}
+          {isLocked ? <Chip size="small" label="Result lock ON" color="warning" /> : null}
           <MarathiPhoneticToggle
             enabled={phoneticAssist}
             onChange={onPhoneticAssistChange}
           />
+        </Stack>
+      )}
+    >
+      <Card
+        sx={{
+          width: '100%',
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <CardContent sx={{ p: { xs: 1.25, md: 1.5 }, '&:last-child': { pb: { xs: 1.25, md: 1.5 } } }}>
+          <Stack spacing={1.25}>
+            {error ? <Alert severity="error" sx={{ py: 0.25 }}>{error}</Alert> : null}
+            {success ? <Alert severity="success" sx={{ py: 0.25 }}>{success}</Alert> : null}
+            {typeof activeSessionNo !== 'number' ? (
+              <Alert severity="warning" sx={{ py: 0.25 }}>Session not selected. Waiting for default session…</Alert>
+            ) : null}
 
-          <Box
-            sx={{
-              display: 'grid',
-              gap: 2,
-              alignItems: 'start',
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
-            }}
-          >
-            <TextField
-              size="small"
-              label="Roll No"
-              value={form.rollNo ?? ''}
-              InputLabelProps={{ shrink: true }}
-              InputProps={{ readOnly: true }}
-            />
-            <TextField
-              size="small"
-              label="Session"
-              value={form.sessionNo ?? activeSessionNo ?? ''}
-              InputLabelProps={{ shrink: true }}
-              InputProps={{ readOnly: true }}
-            />
-            <Box sx={{ gridColumn: { xs: '1 / -1', md: 'span 2' }, minWidth: 0 }}>
-              <MarathiNameField
-                value={form.name ?? ''}
-                disabled={readOnly}
-                phoneticAssist={phoneticAssist}
-                showAssistControls={false}
-                onChange={(name) => setForm((c) => ({ ...c, name }))}
-                helperText={phoneticAssist ? 'Type English (e.g. hemalata), then Space to convert to Marathi.' : 'Enter Marathi with keyboard.'}
+            <Box
+              sx={{
+                display: 'grid',
+                gap: 1.1,
+                p: { xs: 1, md: 1.25 },
+                borderRadius: 1.5,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: (theme) =>
+                  theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(11, 79, 108, 0.03)',
+              }}
+            >
+              <FormEntryReadonlyMeta
+                rollNo={form.rollNo}
+                enteredBy={form.userId ?? currentUserId}
               />
-            </Box>
-            <FormControl size="small" disabled={readOnly} sx={{ justifyContent: 'center' }}>
-              <Typography variant="caption" color="text.secondary" sx={{ mb: 0.25 }}>Gender *</Typography>
-              <RadioGroup
-                row
-                value={(form.gender ?? '').toUpperCase()}
-                onChange={(e) => setForm((c) => ({ ...c, gender: e.target.value }))}
-              >
-                <FormControlLabel value="M" control={<Radio size="small" />} label="Male" />
-                <FormControlLabel value="F" control={<Radio size="small" />} label="Female" />
-              </RadioGroup>
-            </FormControl>
-            <TextField size="small" label="Region" value={form.regionNo ?? ''} InputProps={{ readOnly: true }} />
-            <Box sx={{ gridColumn: { xs: '1 / -1', md: 'span 2' }, minWidth: 0 }}>
-              <CentreSearchField
-                label="Form Centre *"
-                centres={centreOptions}
-                value={selectCentreValue(form.formCentre)}
-                disabled={readOnly || centreFieldLocked}
-                allowEmpty={!centreLimited}
-                helperText={centreLimited ? 'Limited to your assigned centre(s).' : undefined}
-                onChange={(centreNo) => void onFormCentreChange(centreNo)}
-              />
-            </Box>
-            <TextField
-              size="small"
-              label="Form Centre Name"
-              value={formCentreInfo?.display ?? ''}
-              InputLabelProps={{ shrink: true }}
-              InputProps={{ readOnly: true }}
-              sx={marathiNameFieldSx}
-            />
-            <Box sx={{ gridColumn: { xs: '1 / -1', md: 'span 2' }, minWidth: 0 }}>
-              <CentreSearchField
-                label="Exam Centre *"
-                centres={centreOptions}
-                value={selectCentreValue(form.examCentre)}
-                disabled={readOnly || centreFieldLocked}
-                allowEmpty={!centreLimited}
-                onChange={(centreNo) => void onExamCentreChange(centreNo)}
-              />
-            </Box>
-            <TextField
-              size="small"
-              label="Exam Centre Name"
-              value={examCentreInfo?.display ?? ''}
-              InputLabelProps={{ shrink: true }}
-              InputProps={{ readOnly: true }}
-              sx={marathiNameFieldSx}
-            />
-            <TextField
-              size="small"
-              label="Entered By"
-              value={form.userId ?? currentUserId}
-              InputLabelProps={{ shrink: true }}
-              InputProps={{ readOnly: true }}
-            />
-            <FormControl size="small" disabled={isLocked || mode !== 'new'} fullWidth>
-              <InputLabel id="insert-between-label">Insert After Sr No</InputLabel>
-              <Select
-                labelId="insert-between-label"
-                label="Insert After Sr No"
-                value={insertPreviousSrNo}
-                onChange={(e) => {
-                  const next = e.target.value as number | ''
-                  setInsertPreviousSrNo(next === '' ? '' : Number(next))
+
+              <FormEntryFieldRow label="Name" required>
+                <MarathiNameField
+                  value={form.name ?? ''}
+                  disabled={readOnly}
+                  phoneticAssist={phoneticAssist}
+                  showAssistControls={false}
+                  onChange={(name) => setForm((c) => ({ ...c, name }))}
+                  helperText={
+                    phoneticAssist
+                      ? 'Type English (e.g. hemalata), then Space to convert to Marathi.'
+                      : 'Enter Marathi with keyboard.'
+                  }
+                />
+              </FormEntryFieldRow>
+
+              <FormEntryFieldRow label="Gender" required>
+                <RadioGroup
+                  row
+                  value={(form.gender ?? '').toUpperCase()}
+                  onChange={(e) => setForm((c) => ({ ...c, gender: e.target.value }))}
+                >
+                  <FormControlLabel value="M" control={<Radio size="small" disabled={readOnly} />} label="Male" />
+                  <FormControlLabel value="F" control={<Radio size="small" disabled={readOnly} />} label="Female" />
+                </RadioGroup>
+              </FormEntryFieldRow>
+
+              <FormEntryFieldRow label="Form Filled From Centre" required>
+                <CentreSearchField
+                  centres={centreOptions}
+                  value={selectCentreValue(form.formCentre)}
+                  disabled={readOnly || centreFieldLocked}
+                  allowEmpty={!centreLimited}
+                  helperText=""
+                  onChange={(centreNo) => void onFormCentreChange(centreNo)}
+                />
+                {centreLimited ? (
+                  <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                    Limited to your assigned centre(s).
+                  </Typography>
+                ) : null}
+              </FormEntryFieldRow>
+
+              <FormEntryFieldRow label="Centre Chosen For Exam" required>
+                <CentreSearchField
+                  centres={centreOptions}
+                  value={selectCentreValue(form.examCentre)}
+                  disabled={readOnly || centreFieldLocked}
+                  allowEmpty={!centreLimited}
+                  helperText=""
+                  onChange={(centreNo) => void onExamCentreChange(centreNo)}
+                />
+              </FormEntryFieldRow>
+
+              <FormEntryAutoValue label="Region Name" value={regionDisplay} />
+
+              <Box
+                sx={{
+                  pt: 0.25,
+                  borderTop: '1px dashed',
+                  borderColor: 'divider',
                 }}
               >
-                <MenuItem value="">Append (srno + 3)</MenuItem>
-                {rows.map((row) => (
-                  <MenuItem key={row.srNo} value={row.srNo}>{row.srNo} - {row.name}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Box>
+                <FormEntryFieldRow label="Insert After Sr No">
+                  <FormControl size="small" disabled={isLocked || mode !== 'new'} fullWidth>
+                    <Select
+                      displayEmpty
+                      value={insertPreviousSrNo}
+                      onChange={(e) => {
+                        const next = e.target.value as number | ''
+                        setInsertPreviousSrNo(next === '' ? '' : Number(next))
+                      }}
+                    >
+                      <MenuItem value="">Append (srno + 3)</MenuItem>
+                      {rows.map((row) => (
+                        <MenuItem key={row.srNo} value={row.srNo}>{row.srNo} - {row.name}</MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </FormEntryFieldRow>
+              </Box>
+            </Box>
 
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <Button disabled={isLocked} variant="contained" onClick={onNew}>New</Button>
-            <Button disabled={isLocked || !form.srNo} variant="outlined" onClick={onEdit}>Update</Button>
-            <Button disabled={isLocked || mode === 'view'} variant="contained" color="success" onClick={() => void onSave()}>Save</Button>
-            <Button disabled={mode === 'view'} variant="outlined" onClick={onUndo}>Undo</Button>
-            <Button disabled={isLocked || !form.srNo} color="error" variant="outlined" onClick={() => void onDelete()}>Delete</Button>
-            <Button disabled={rows.length === 0} onClick={() => showRow(0)}>First</Button>
-            <Button disabled={rows.length === 0} onClick={() => showRow(index - 1)}>Prev</Button>
-            <Button disabled={rows.length === 0} onClick={() => showRow(index + 1)}>Next</Button>
-            <Button disabled={rows.length === 0} onClick={() => showRow(rows.length - 1)}>Last</Button>
-          </Stack>
+            <Stack
+              direction="row"
+              spacing={0.75}
+              flexWrap="wrap"
+              useFlexGap
+              alignItems="center"
+            >
+              <Button size="small" disabled={isLocked} variant="contained" onClick={onNew}>New</Button>
+              <Button size="small" disabled={isLocked || !form.srNo} variant="outlined" onClick={onEdit}>Update</Button>
+              <Button size="small" disabled={isLocked || mode === 'view'} variant="contained" color="success" onClick={() => void onSave()}>Save</Button>
+              <Button size="small" disabled={mode === 'view'} variant="outlined" onClick={onUndo}>Undo</Button>
+              <Button size="small" disabled={isLocked || !form.srNo} color="error" variant="outlined" onClick={() => void onDelete()}>Delete</Button>
+              <Box sx={{ flex: 1, minWidth: 8 }} />
+              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(0)}>First</Button>
+              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(index - 1)}>Prev</Button>
+              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(index + 1)}>Next</Button>
+              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(rows.length - 1)}>Last</Button>
+              <Button size="small" variant="outlined" onClick={() => setNameSearchOpen(true)}>Search</Button>
+              <Button size="small" variant="text" onClick={() => void loadRows(activeSessionNo)}>{isLoading ? 'Loading...' : 'Reload'}</Button>
+              {rows.length > 0 ? (
+                <Typography variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>
+                  Record {index + 1} of {rows.length}
+                  {form.srNo ? ` · Sr No ${form.srNo}` : ''}
+                </Typography>
+              ) : null}
+            </Stack>
 
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            <Button size="small" variant="outlined" onClick={() => setNameSearchOpen(true)}>Search</Button>
-            <Button size="small" variant="text" onClick={() => void loadRows(activeSessionNo)}>{isLoading ? 'Loading...' : 'Reload'}</Button>
-          </Stack>
-
-          <CandidateSearchDialog
-            open={nameSearchOpen}
-            onClose={() => setNameSearchOpen(false)}
-            phoneticAssist={phoneticAssist}
-            onPhoneticAssistChange={onPhoneticAssistChange}
-            searchByCentre={async (q) => (await subodhApi.searchByCentre(q)).map(normalizeCandidate)}
-            searchByName={async (q) => (await subodhApi.searchByName(q)).map(normalizeCandidate)}
-            searchByRoll={async (q) => (await subodhApi.searchByRoll(q)).map(normalizeCandidate)}
-            getRowKey={(row) => String(row.srNo)}
-            columns={[
-              { id: 'name', label: 'Name', render: (r) => r.name || '-' },
-              { id: 'srNo', label: 'Sr No', width: 80, render: (r) => r.srNo || '-' },
-              { id: 'rollNo', label: 'Roll', width: 80, render: (r) => r.rollNo ?? '-' },
-              { id: 'region', label: 'Region', width: 80, render: (r) => r.regionNo ?? '-' },
-              { id: 'centre', label: 'Form Centre', render: (r) => r.formCentre || '-' },
-            ]}
-            onSelect={(row) => {
-              setRows([row])
-              setIndex(0)
-              setForm(row)
-              setMode('view')
-              setSearchName(row.name ?? '')
-              setSuccess(`Selected: ${row.name ?? ''}`)
-              setError(null)
-            }}
-          />
-
+            <CandidateSearchDialog
+              open={nameSearchOpen}
+              onClose={() => setNameSearchOpen(false)}
+              phoneticAssist={phoneticAssist}
+              onPhoneticAssistChange={onPhoneticAssistChange}
+              searchByCentre={async (q) => (await subodhApi.searchByCentre(q)).map(normalizeCandidate)}
+              searchByName={async (q) => (await subodhApi.searchByName(q)).map(normalizeCandidate)}
+              searchByRoll={async (q) => (await subodhApi.searchByRoll(q)).map(normalizeCandidate)}
+              getRowKey={(row) => String(row.srNo)}
+              columns={[
+                { id: 'name', label: 'Name', render: (r) => r.name || '-' },
+                { id: 'srNo', label: 'Sr No', width: 80, render: (r) => r.srNo || '-' },
+                { id: 'rollNo', label: 'Roll', width: 80, render: (r) => r.rollNo ?? '-' },
+                { id: 'region', label: 'Region', width: 80, render: (r) => r.regionNo ?? '-' },
+                { id: 'centre', label: 'Form Centre', render: (r) => r.formCentre || '-' },
+              ]}
+              onSelect={(row) => {
+                setRows([row])
+                setIndex(0)
+                setForm(row)
+                setMode('view')
+                setSearchName(row.name ?? '')
+                setSuccess(`Selected: ${row.name ?? ''}`)
+                setError(null)
+              }}
+            />
           </Stack>
         </CardContent>
       </Card>

@@ -5,8 +5,10 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   Stack,
   TextField,
+  Typography,
 } from '@mui/material'
 
 import {
@@ -18,6 +20,7 @@ import {
   type Region,
 } from '../api/generatedClient'
 import { CentreSearchField } from './CentreSearchField'
+import { FormEntryFieldRow } from './FormEntryFieldRow'
 import { MarathiNameField, MarathiPhoneticToggle } from './MarathiNameField'
 import { marathiNameFieldSx, toAsciiDigits } from '../utils/marathiTransliterate'
 import { PageFrame } from '../layout/PageFrame'
@@ -270,136 +273,191 @@ export const BatchInsertForm = ({
 
   return (
     <PageFrame
+      dense
       title='Batch Insert (name = "-")'
-      description="Enter centre, then start/end roll and name. Region fills from centre and stays disabled."
+      actions={(
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+          <Chip size="small" label={`Session ${defaultSessionNo ?? '-'}`} color="primary" variant="outlined" />
+          {isLocked ? <Chip size="small" label="Result lock ON" color="warning" /> : null}
+          <MarathiPhoneticToggle
+            enabled={phoneticAssist}
+            disabled={isSaving || isLocked}
+            onChange={setPhoneticAssist}
+          />
+        </Stack>
+      )}
     >
-      <Card sx={{ maxWidth: 720 }}>
-        <CardContent>
-          <Stack spacing={2}>
+      <Card
+        sx={{
+          width: '100%',
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <CardContent sx={{ p: { xs: 1.25, md: 1.5 }, '&:last-child': { pb: { xs: 1.25, md: 1.5 } } }}>
+          <Stack spacing={1.25}>
             {isLocked ? (
-              <Alert severity="warning">
+              <Alert severity="warning" sx={{ py: 0.25 }}>
                 Result lock is ON — Batch Insert is disabled until a supervisor resets the result lock.
               </Alert>
             ) : null}
-            {error ? <Alert severity="error">{error}</Alert> : null}
-            {success ? <Alert severity="success">{success}</Alert> : null}
-
-            <MarathiPhoneticToggle
-              enabled={phoneticAssist}
-              disabled={isSaving || isLocked}
-              onChange={setPhoneticAssist}
-            />
-
-            <TextField
-              size="small"
-              label="Session"
-              value={defaultSessionNo ?? ''}
-              InputProps={{ readOnly: true }}
-              sx={{ maxWidth: 200 }}
-            />
+            {error ? <Alert severity="error" sx={{ py: 0.25 }}>{error}</Alert> : null}
+            {success ? <Alert severity="success" sx={{ py: 0.25 }}>{success}</Alert> : null}
 
             <Box
               sx={{
                 display: 'grid',
-                gap: 1.5,
-                gridTemplateColumns: { xs: '1fr', sm: 'minmax(160px, 220px) 1fr' },
-                alignItems: 'start',
+                gap: 1.1,
+                p: { xs: 1, md: 1.25 },
+                borderRadius: 1.5,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: (theme) =>
+                  theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(11, 79, 108, 0.03)',
               }}
             >
-              <CentreSearchField
-                label="Centre code"
-                centres={centres}
-                value={centreCode}
-                onChange={onCentreChange}
-                disabled={isSaving || isLocked}
-              />
-              <TextField
-                size="small"
-                label="Centre name"
-                value={centreName}
-                InputProps={{ readOnly: true }}
-                fullWidth
-                sx={marathiNameFieldSx}
-              />
+              <FormEntryFieldRow label="Session">
+                <TextField
+                  size="small"
+                  value={defaultSessionNo ?? ''}
+                  InputProps={{ readOnly: true }}
+                  fullWidth
+                  sx={{ maxWidth: { sm: 220 } }}
+                />
+              </FormEntryFieldRow>
+
+              <FormEntryFieldRow label="Centre" required>
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gap: 1.25,
+                    gridTemplateColumns: { xs: '1fr', sm: 'minmax(180px, 240px) minmax(0, 1fr)' },
+                    alignItems: 'start',
+                  }}
+                >
+                  <CentreSearchField
+                    label="Centre code"
+                    centres={centres}
+                    value={centreCode}
+                    onChange={onCentreChange}
+                    disabled={isSaving || isLocked}
+                    helperText=""
+                  />
+                  <TextField
+                    size="small"
+                    label="Centre name"
+                    value={centreName}
+                    placeholder="—"
+                    InputProps={{ readOnly: true }}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                    sx={marathiNameFieldSx}
+                  />
+                </Box>
+              </FormEntryFieldRow>
+
+              <FormEntryFieldRow label="Region">
+                <TextField
+                  size="small"
+                  value={regionDisplay}
+                  InputProps={{ readOnly: true }}
+                  fullWidth
+                  sx={marathiNameFieldSx}
+                  helperText={
+                    !centreCode
+                      ? 'Select centre first'
+                      : regionNo === ''
+                        ? 'No region found for this centre'
+                        : 'Auto-filled from centre'
+                  }
+                />
+              </FormEntryFieldRow>
+
+              <Box
+                sx={{
+                  display: 'grid',
+                  gap: 1.1,
+                  pt: 0.25,
+                  borderTop: '1px dashed',
+                  borderColor: 'divider',
+                }}
+              >
+                <FormEntryFieldRow label="Start" required>
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gap: 1.25,
+                      gridTemplateColumns: { xs: '1fr', sm: 'minmax(140px, 180px) minmax(0, 1fr)' },
+                      alignItems: 'start',
+                    }}
+                  >
+                    <TextField
+                      size="small"
+                      label="Roll no"
+                      type="number"
+                      value={startRollNo}
+                      onChange={(e) => setStartRollNo(e.target.value)}
+                      disabled={isSaving || isLocked}
+                      InputLabelProps={{ shrink: true }}
+                      fullWidth
+                    />
+                    <MarathiNameField
+                      label="Name"
+                      value={startName}
+                      required={false}
+                      phoneticAssist={phoneticAssist}
+                      showAssistControls={false}
+                      disabled={isSaving || isLocked}
+                      onChange={setStartName}
+                      helperText=""
+                    />
+                  </Box>
+                </FormEntryFieldRow>
+                <FormEntryFieldRow label="End" required>
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gap: 1.25,
+                      gridTemplateColumns: { xs: '1fr', sm: 'minmax(140px, 180px) minmax(0, 1fr)' },
+                      alignItems: 'start',
+                    }}
+                  >
+                    <TextField
+                      size="small"
+                      label="Roll no"
+                      type="number"
+                      value={endRollNo}
+                      onChange={(e) => setEndRollNo(e.target.value)}
+                      disabled={isSaving || isLocked}
+                      InputLabelProps={{ shrink: true }}
+                      fullWidth
+                    />
+                    <MarathiNameField
+                      label="Name"
+                      value={endName}
+                      required={false}
+                      phoneticAssist={phoneticAssist}
+                      showAssistControls={false}
+                      disabled={isSaving || isLocked}
+                      onChange={setEndName}
+                      helperText=""
+                    />
+                  </Box>
+                </FormEntryFieldRow>
+              </Box>
+
+              <Typography variant="caption" color="text.secondary">
+                Middle names for rolls between start and end are stored as &quot;-&quot;.
+              </Typography>
             </Box>
 
-            <TextField
-              size="small"
-              label="Region"
-              value={regionDisplay}
-              InputProps={{ readOnly: true }}
-              fullWidth
-              sx={{ ...marathiNameFieldSx, maxWidth: 420 }}
-              helperText={
-                !centreCode
-                  ? 'Select centre first'
-                  : regionNo === ''
-                    ? 'No region found for this centre'
-                    : 'Auto-filled from centre'
-              }
-            />
-
-            <Box
-              sx={{
-                display: 'grid',
-                gap: 1.5,
-                gridTemplateColumns: { xs: '1fr', sm: 'minmax(140px, 180px) 1fr' },
-                alignItems: 'start',
-              }}
-            >
-              <TextField
-                size="small"
-                label="Start rollno"
-                type="number"
-                value={startRollNo}
-                onChange={(e) => setStartRollNo(e.target.value)}
-                disabled={isSaving || isLocked}
-              />
-              <MarathiNameField
-                label="Start name"
-                value={startName}
-                required={false}
-                phoneticAssist={phoneticAssist}
-                showAssistControls={false}
-                disabled={isSaving || isLocked}
-                onChange={setStartName}
-                helperText=""
-              />
-            </Box>
-
-            <Box
-              sx={{
-                display: 'grid',
-                gap: 1.5,
-                gridTemplateColumns: { xs: '1fr', sm: 'minmax(140px, 180px) 1fr' },
-                alignItems: 'start',
-              }}
-            >
-              <TextField
-                size="small"
-                label="End rollno"
-                type="number"
-                value={endRollNo}
-                onChange={(e) => setEndRollNo(e.target.value)}
-                disabled={isSaving || isLocked}
-              />
-              <MarathiNameField
-                label="End name"
-                value={endName}
-                required={false}
-                phoneticAssist={phoneticAssist}
-                showAssistControls={false}
-                disabled={isSaving || isLocked}
-                onChange={setEndName}
-                helperText=""
-              />
-            </Box>
-
-            <Stack direction="row" spacing={1.5} sx={{ pt: 1 }}>
-              <Button variant="contained" onClick={() => void onSubmit()} disabled={isSaving || isLocked}>
+            <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap alignItems="center">
+              <Button size="small" variant="contained" onClick={() => void onSubmit()} disabled={isSaving || isLocked}>
                 {isSaving ? 'Inserting…' : 'Insert'}
               </Button>
               <Button
+                size="small"
                 variant="outlined"
                 disabled={isSaving}
                 onClick={() => {
