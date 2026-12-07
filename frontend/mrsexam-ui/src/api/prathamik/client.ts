@@ -273,6 +273,37 @@ export const prathamikApi = {
     return data
   },
 
+  listDashNames: async (formCentre?: string) => {
+    const { data } = await httpClient.get<Array<{
+      srNo: number
+      rollNo?: number | null
+      regionNo?: number | null
+      name?: string | null
+      formCentre?: string | null
+      examCentre?: string | null
+      result?: string | null
+    }>>('/api/prathamik/candidates/dash-names', { params: formCentre ? { formCentre } : undefined })
+    return (data ?? []).map((row) => ({
+      key: `sr:${row.srNo}`,
+      srNo: row.srNo,
+      rollNo: row.rollNo,
+      regionNo: row.regionNo,
+      name: row.name,
+      formCentre: row.formCentre,
+      examCentre: row.examCentre,
+      result: row.result,
+    }))
+  },
+
+  deleteDashNames: async (rows: Array<{ srNo?: number | null }>) => {
+    const srNos = rows.map((r) => Number(r.srNo)).filter((n) => Number.isFinite(n) && n > 0)
+    const { data } = await httpClient.post<{ deleted: number; skipped?: number }>(
+      '/api/prathamik/candidates/delete-dash-names',
+      { srNos },
+    )
+    return data
+  },
+
   resetLock: async () => {
     const { data } = await httpClient.post<{ resgenPrathamik: string }>('/api/prathamik/results/lock/reset')
     return data

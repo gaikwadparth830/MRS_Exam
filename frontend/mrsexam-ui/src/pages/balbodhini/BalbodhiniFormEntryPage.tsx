@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Box,
@@ -30,8 +30,10 @@ import { CentreSearchField } from '../../components/CentreSearchField'
 import { FormEntryAutoValue } from '../../components/FormEntryAutoValue'
 import { FormEntryFieldRow } from '../../components/FormEntryFieldRow'
 import { FormEntryReadonlyMeta } from '../../components/FormEntryReadonlyMeta'
+import { FormEntryShortcutsHint } from '../../components/FormEntryShortcutsHint'
 import { MarathiNameField, MarathiPhoneticToggle } from '../../components/MarathiNameField'
 import { CandidateSearchDialog } from '../../components/CandidateSearchDialog'
+import { focusFormEntryName, useFormEntryShortcuts } from '../../hooks/useFormEntryShortcuts'
 import { useRegions } from '../../hooks/useRegions'
 import { PageFrame } from '../../layout/PageFrame'
 import { formEntryRegionDisplay } from '../../utils/formatRegionDisplay'
@@ -90,13 +92,14 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
   const currentUserId = localStorage.getItem(CURRENT_USER_ID_KEY)?.trim() ?? ''
   const { centreLimited, defaultCentre, filterOptions } = useCentreScope()
   const readOnly = isLocked || mode === 'view'
+  const formFieldsRef = useRef<HTMLDivElement | null>(null)
 
   const onPhoneticAssistChange = (enabled: boolean) => {
     setPhoneticAssist(enabled)
     localStorage.setItem(PHONETIC_ASSIST_KEY, enabled ? 'Y' : 'N')
   }
 
-  const loadRows = async () => {
+  const loadRows = async (options?: { preserveNew?: boolean }) => {
     if (typeof defaultSessionNo !== 'number') {
       setRows([])
       return
@@ -106,6 +109,7 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
     try {
       const list = await balbodhiniApi.listCandidates()
       setRows(list)
+      if (options?.preserveNew) return
       if (list.length > 0) {
         setIndex(0)
         setForm(list[0])
@@ -348,18 +352,25 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
       return
     }
 
+    const stayInNew = mode === 'new'
     try {
       if (mode === 'new' && insertPreviousSrNo !== '') {
         const created = await balbodhiniApi.insertBetween(Number(insertPreviousSrNo), payload)
-        setSuccess(`Inserted between records as Sr No ${created.srNo}.`)
+        setSuccess(`Inserted between records as Sr No ${created.srNo}. Ready for next.`)
       } else if (mode === 'new') {
         const created = await balbodhiniApi.createCandidate(payload)
-        setSuccess(`Created Sr No ${created.srNo}.`)
+        setSuccess(`Created Sr No ${created.srNo}. Ready for next.`)
       } else if (mode === 'edit' && form.srNo) {
         await balbodhiniApi.updateCandidate(form.srNo, payload)
         setSuccess(`Updated Sr No ${form.srNo}.`)
       }
-      await loadRows()
+      if (stayInNew) {
+        await loadRows({ preserveNew: true })
+        onNew()
+        requestAnimationFrame(() => focusFormEntryName(formFieldsRef.current))
+      } else {
+        await loadRows()
+      }
     } catch (err) {
       setError(balbodhiniApi.messageFromError(err, 'Unable to save candidate.'))
     }
@@ -396,6 +407,26 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
     }
   }
 
+  const { onKeyDownCapture } = useFormEntryShortcuts({
+    canNew: !isLocked,
+    canSave: !isLocked && mode !== 'view',
+    canEdit: !isLocked && Boolean(form.srNo),
+    canUndo: mode !== 'view',
+    canDelete: !isLocked && Boolean(form.srNo),
+    canNavigate: rows.length > 0,
+    onNew,
+    onSave: () => { void onSave() },
+    onEdit,
+    onUndo,
+    onDelete: () => { void onDelete() },
+    onFirst: () => showRow(0),
+    onPrev: () => showRow(index - 1),
+    onNext: () => showRow(index + 1),
+    onLast: () => showRow(rows.length - 1),
+    onSearch: () => setNameSearchOpen(true),
+    containerRef: formFieldsRef,
+  })
+
   const regionDisplay = formEntryRegionDisplay(formCentreInfo, form.regionNo, regions)
 
   const modeHint = mode === 'new' ? 'New entry' : mode === 'edit' ? 'Editing' : 'Viewing'
@@ -423,6 +454,8 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
       )}
     >
       <Card
+        tabIndex={-1}
+        onKeyDownCapture={onKeyDownCapture}
         sx={{
           width: '100%',
           border: '1px solid',
@@ -436,6 +469,7 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
             {success ? <Alert severity="success" sx={{ py: 0.25 }}>{success}</Alert> : null}
 
             <Box
+              ref={formFieldsRef}
               sx={{
                 display: 'grid',
                 gap: 1.1,
@@ -468,25 +502,29 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
               </FormEntryFieldRow>
 
               <FormEntryFieldRow label="Gender" required>
-                <RadioGroup
-                  row
-                  value={(form.gender ?? '').toUpperCase()}
-                  onChange={(e) => setForm((c) => ({ ...c, gender: e.target.value }))}
-                >
-                  <FormControlLabel value="M" control={<Radio size="small" disabled={readOnly} />} label="Male" />
-                  <FormControlLabel value="F" control={<Radio size="small" disabled={readOnly} />} label="Female" />
-                </RadioGroup>
+                <Box data-form-entry-field="gender">
+                  <RadioGroup
+                    row
+                    value={(form.gender ?? '').toUpperCase()}
+                    onChange={(e) => setForm((c) => ({ ...c, gender: e.target.value }))}
+                  >
+                    <FormControlLabel value="M" control={<Radio size="small" disabled={readOnly} />} label="Male" />
+                    <FormControlLabel value="F" control={<Radio size="small" disabled={readOnly} />} label="Female" />
+                  </RadioGroup>
+                </Box>
               </FormEntryFieldRow>
 
               <FormEntryFieldRow label="Form Filled From Centre" required>
-                <CentreSearchField
-                  centres={centreOptions}
-                  value={form.formCentre ?? ''}
-                  disabled={readOnly || centreFieldLocked}
-                  allowEmpty={!centreLimited}
-                  helperText=""
-                  onChange={(centreNo) => void onFormCentreChange(centreNo)}
-                />
+                <Box data-form-entry-field="formCentre">
+                  <CentreSearchField
+                    centres={centreOptions}
+                    value={form.formCentre ?? ''}
+                    disabled={readOnly || centreFieldLocked}
+                    allowEmpty={!centreLimited}
+                    helperText=""
+                    onChange={(centreNo) => void onFormCentreChange(centreNo)}
+                  />
+                </Box>
                 {centreLimited ? (
                   <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
                     Limited to your assigned centre(s).
@@ -495,14 +533,16 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
               </FormEntryFieldRow>
 
               <FormEntryFieldRow label="Centre Chosen For Exam" required>
-                <CentreSearchField
-                  centres={centreOptions}
-                  value={form.examCentre ?? ''}
-                  disabled={readOnly || centreFieldLocked}
-                  allowEmpty={!centreLimited}
-                  helperText=""
-                  onChange={(centreNo) => void onExamCentreChange(centreNo)}
-                />
+                <Box data-form-entry-field="examCentre">
+                  <CentreSearchField
+                    centres={centreOptions}
+                    value={form.examCentre ?? ''}
+                    disabled={readOnly || centreFieldLocked}
+                    allowEmpty={!centreLimited}
+                    helperText=""
+                    onChange={(centreNo) => void onExamCentreChange(centreNo)}
+                  />
+                </Box>
               </FormEntryFieldRow>
 
               <FormEntryAutoValue label="Region Name" value={regionDisplay} />
@@ -515,7 +555,7 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
                 }}
               >
                 <FormEntryFieldRow label="Insert After Sr No">
-                  <FormControl size="small" disabled={isLocked || mode !== 'new'} fullWidth>
+                  <FormControl size="small" disabled={isLocked || mode !== 'new'} fullWidth data-form-entry-field="insertAfter">
                     <Select
                       displayEmpty
                       value={insertPreviousSrNo}
@@ -560,6 +600,8 @@ export const BalbodhiniFormEntryPage = ({ defaultSessionNo, isLocked = false }: 
                 </Typography>
               ) : null}
             </Stack>
+
+            <FormEntryShortcutsHint />
 
             <CandidateSearchDialog
               open={nameSearchOpen}

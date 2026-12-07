@@ -12,6 +12,8 @@ export const PraveenBatchInsertPage = ({ defaultSessionNo, isLocked = false }: P
     isLocked={isLocked}
     resolveCentre={(centreNo) => praveenApi.resolveCentre(centreNo)}
     batchInsert={(payload) => praveenApi.batchInsert(payload)}
+    listDashNames={(formCentre) => praveenApi.listDashNames(formCentre)}
+    deleteDashNames={(rows) => praveenApi.deleteDashNames(rows)}
     messageFromError={praveenApi.messageFromError}
   />
 )

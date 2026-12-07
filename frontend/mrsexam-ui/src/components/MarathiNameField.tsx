@@ -343,10 +343,22 @@ export const MarathiNameField = ({
       return
     }
 
-    if (event.key !== ' ' && event.key !== 'Enter') return
+    if (event.key === ' ') {
+      event.preventDefault()
+      void requestSuggestions(true)
+      return
+    }
 
-    event.preventDefault()
-    void requestSuggestions(event.key === ' ')
+    // Enter converts only when a trailing Latin word is pending; otherwise Form Entry
+    // shortcuts can advance to the next field / save.
+    if (event.key === 'Enter') {
+      const trailing = getTrailingLatinWord(value)
+      if (trailing?.latinWord) {
+        event.preventDefault()
+        event.stopPropagation()
+        void requestSuggestions(false)
+      }
+    }
   }
 
   const onConvertNow = () => {
@@ -380,6 +392,8 @@ export const MarathiNameField = ({
           spellCheck: false,
           autoComplete: 'off',
           'aria-label': label,
+          'data-form-entry-field': 'name',
+          'data-form-entry-focus': 'name',
         }}
         helperText={helperText !== undefined ? helperText : defaultHelper}
       />

@@ -285,6 +285,39 @@ export const praveenApi = {
     return data
   },
 
+  listDashNames: async (formCentre?: string) => {
+    const { data } = await httpClient.get<Array<{
+      rollNo: number
+      regionNo: number
+      name?: string | null
+      formCentre?: string | null
+      result?: string | null
+      sessionNo?: number | null
+    }>>('/api/praveen/candidates/dash-names', { params: formCentre ? { formCentre } : undefined })
+    return (data ?? []).map((row) => ({
+      key: `roll:${row.rollNo}:region:${row.regionNo}`,
+      rollNo: row.rollNo,
+      regionNo: row.regionNo,
+      name: row.name,
+      formCentre: row.formCentre,
+      result: row.result,
+    }))
+  },
+
+  deleteDashNames: async (rows: Array<{ rollNo?: number | null; regionNo?: number | null }>) => {
+    const keys = rows
+      .map((r) => ({
+        rollNo: Number(r.rollNo),
+        regionNo: Number(r.regionNo),
+      }))
+      .filter((k) => Number.isFinite(k.rollNo) && k.rollNo > 0 && Number.isFinite(k.regionNo) && k.regionNo > 0)
+    const { data } = await httpClient.post<{ deleted: number; skipped?: number }>(
+      '/api/praveen/candidates/delete-dash-names',
+      { keys },
+    )
+    return data
+  },
+
   resetLock: async () => {
     const { data } = await httpClient.post<{ resgenPraveen: string }>('/api/praveen/results/lock/reset')
     return data

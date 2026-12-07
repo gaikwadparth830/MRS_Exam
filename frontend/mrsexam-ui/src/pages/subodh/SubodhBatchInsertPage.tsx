@@ -12,6 +12,8 @@ export const SubodhBatchInsertPage = ({ defaultSessionNo, isLocked = false }: Pr
     isLocked={isLocked}
     resolveCentre={(centreNo) => subodhApi.resolveCentre(centreNo)}
     batchInsert={(payload) => subodhApi.batchInsert(payload)}
+    listDashNames={(formCentre) => subodhApi.listDashNames(formCentre)}
+    deleteDashNames={(rows) => subodhApi.deleteDashNames(rows)}
     messageFromError={subodhApi.messageFromError}
   />
 )

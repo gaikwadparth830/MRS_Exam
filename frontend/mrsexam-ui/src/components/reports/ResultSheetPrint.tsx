@@ -23,9 +23,16 @@ export type ResultSheetCentreSection = {
 type Props = {
   printId: string
   sections: ResultSheetCentreSection[]
-  /** Devanagari exam title, e.g. राष्ट्रभाषा प्रबोध परीक्षा */
+  /** Devanagari exam title, e.g. राष्ट्रभाषा - बालबोधिनी परीक्षा */
   examTitleMr: string
   signatoryTitle?: string
+  /**
+   * `simple` — Balbodhini/Prathamik-style: क्रमसंख्या, name?, कुल प्राप्तांक (१००), श्रेणी
+   * `full` — Prabodh/Praveen/Pandit: seat no, name?, optional, total, oral, grade
+   */
+  variant?: 'simple' | 'full'
+  /** Shown in simple total header, e.g. १०० */
+  maxMarksLabel?: string
 }
 
 const MONTH_HI: Record<string, string> = {
@@ -128,6 +135,8 @@ type CentreBlockProps = {
   dateText: string
   signatoryTitle: string
   isLast: boolean
+  variant: 'simple' | 'full'
+  maxMarksLabel: string
 }
 
 const CentreBlock = ({
@@ -139,12 +148,15 @@ const CentreBlock = ({
   dateText,
   signatoryTitle,
   isLast,
+  variant,
+  maxMarksLabel,
 }: CentreBlockProps) => {
   const rolls = rows
     .map((row) => row.rollNo)
     .filter((roll): roll is number => roll != null)
   const fromRoll = rolls.length > 0 ? Math.min(...rolls) : null
   const toRoll = rolls.length > 0 ? Math.max(...rolls) : null
+  const simple = variant === 'simple'
 
   return (
     <Box
@@ -188,24 +200,24 @@ const CentreBlock = ({
       <Typography
         sx={{
           textAlign: 'center',
-          fontSize: '13pt',
+          fontSize: '12pt',
           fontWeight: 700,
           lineHeight: 1.3,
           mb: 0.25,
         }}
       >
-        परीक्षा - फल
+        {sessionLine ?? '\u00a0'}
       </Typography>
       <Typography
         sx={{
           textAlign: 'center',
-          fontSize: '12pt',
+          fontSize: '13pt',
           fontWeight: 700,
           lineHeight: 1.3,
           mb: 1.5,
         }}
       >
-        {sessionLine ?? '\u00a0'}
+        परीक्षा - फल
       </Typography>
 
       <Box
@@ -229,11 +241,11 @@ const CentreBlock = ({
           },
           '& td.roll-cell': {
             textAlign: 'center',
-            width: '12%',
+            width: simple ? (showNames ? '14%' : '20%') : '12%',
           },
           '& td.name-cell': {
             textAlign: 'left',
-            width: '36%',
+            width: simple ? '48%' : '36%',
             fontWeight: 600,
           },
           '& td.opt-cell': {
@@ -242,30 +254,43 @@ const CentreBlock = ({
           },
           '& td.num-cell': {
             textAlign: 'center',
-            width: '12%',
+            width: simple ? (showNames ? '20%' : '40%') : '12%',
           },
           '& td.grade-cell': {
             textAlign: 'center',
-            width: '14%',
+            width: simple ? (showNames ? '18%' : '40%') : '14%',
           },
         }}
       >
         <thead>
           <tr>
-            <th>
-              <Box component="span" sx={{ display: 'block' }}>बैठक</Box>
-              <Box component="span" sx={{ display: 'block' }}>संख्या</Box>
-            </th>
-            <th>परीक्षार्थी का नाम</th>
-            <th>
-              <Box component="span" sx={{ display: 'block' }}>मराठी</Box>
-              <Box component="span" sx={{ display: 'block' }}>ऐच्छिक</Box>
-            </th>
-            <th>
-              <Box component="span" sx={{ display: 'block' }}>कुल</Box>
-              <Box component="span" sx={{ display: 'block' }}>प्राप्तांक</Box>
-            </th>
-            <th>मौखिक</th>
+            {simple ? (
+              <th>क्रमसंख्या</th>
+            ) : (
+              <th>
+                <Box component="span" sx={{ display: 'block' }}>बैठक</Box>
+                <Box component="span" sx={{ display: 'block' }}>संख्या</Box>
+              </th>
+            )}
+            {showNames ? <th>परीक्षार्थी का नाम</th> : null}
+            {!simple ? (
+              <th>
+                <Box component="span" sx={{ display: 'block' }}>मराठी</Box>
+                <Box component="span" sx={{ display: 'block' }}>ऐच्छिक</Box>
+              </th>
+            ) : null}
+            {simple ? (
+              <th>
+                <Box component="span" sx={{ display: 'block' }}>कुल प्राप्तांक</Box>
+                <Box component="span" sx={{ display: 'block' }}>({maxMarksLabel})</Box>
+              </th>
+            ) : (
+              <th>
+                <Box component="span" sx={{ display: 'block' }}>कुल</Box>
+                <Box component="span" sx={{ display: 'block' }}>प्राप्तांक</Box>
+              </th>
+            )}
+            {!simple ? <th>मौखिक</th> : null}
             <th>श्रेणी</th>
           </tr>
         </thead>
@@ -273,30 +298,35 @@ const CentreBlock = ({
           {rows.map((row, index) => (
             <tr key={`${row.rollNo ?? 'x'}-${index}`}>
               <td className="roll-cell">{row.rollNo ?? ''}</td>
-              <td className="name-cell">
-                {showNames ? (row.name ?? '') : ''}
-              </td>
-              <td className="opt-cell">{row.optionalSubject ?? ''}</td>
+              {showNames ? (
+                <td className="name-cell">{row.name ?? ''}</td>
+              ) : null}
+              {!simple ? (
+                <td className="opt-cell">{row.optionalSubject ?? ''}</td>
+              ) : null}
               <td className="num-cell">{row.totMarks ?? ''}</td>
-              <td className="num-cell">{row.oralMarks ?? ''}</td>
+              {!simple ? (
+                <td className="num-cell">{row.oralMarks ?? ''}</td>
+              ) : null}
               <td className="grade-cell">{formatCategory(row)}</td>
             </tr>
           ))}
         </tbody>
       </Box>
 
-      {/* Footer immediately after table (not pinned to page bottom) */}
       <Box sx={{ mt: 1.75, fontSize: '11pt', fontWeight: 600, lineHeight: 1.55 }}>
         <Typography sx={{ fontSize: '11pt', fontWeight: 600 }}>
           परीक्षा केंद्र : {centreName?.trim() || '—'}
         </Typography>
         <Typography sx={{ fontSize: '11pt', fontWeight: 600 }}>
-          बैठक संख्या :{' '}
+          {simple ? 'क्रमसंख्या' : 'बैठक संख्या'} :{' '}
           {fromRoll != null && toRoll != null ? `${fromRoll} से ${toRoll}` : '—'}
         </Typography>
-        <Typography sx={{ fontSize: '10.5pt', fontWeight: 600, mt: 0.35 }}>
-          {GRADE_NOTE}
-        </Typography>
+        {!simple ? (
+          <Typography sx={{ fontSize: '10.5pt', fontWeight: 600, mt: 0.35 }}>
+            {GRADE_NOTE}
+          </Typography>
+        ) : null}
       </Box>
 
       <Box
@@ -309,7 +339,7 @@ const CentreBlock = ({
         }}
       >
         <Typography sx={{ fontSize: '11pt', fontWeight: 600 }}>
-          परीक्षा की तारीख : {dateText}
+          {simple ? 'परीक्षा फल तारीख' : 'परीक्षा की तारीख'} : {dateText}
         </Typography>
         <Box sx={{ textAlign: 'center', minWidth: '42%' }}>
           <Box sx={{ borderBottom: '1px solid #000', height: '22pt', mb: 0.5, mx: '12%' }} />
@@ -331,6 +361,8 @@ export const ResultSheetPrint = ({
   sections,
   examTitleMr,
   signatoryTitle = 'सचिव, परीक्षा विभाग',
+  variant = 'full',
+  maxMarksLabel = '१००',
 }: Props) => {
   const blocks = sections.length > 0
     ? sections.map((section, sectionIndex) => {
@@ -378,6 +410,8 @@ export const ResultSheetPrint = ({
             dateText={block.dateText}
             signatoryTitle={signatoryTitle}
             isLast={index === blocks.length - 1}
+            variant={variant}
+            maxMarksLabel={maxMarksLabel}
           />
         ))}
       </Box>

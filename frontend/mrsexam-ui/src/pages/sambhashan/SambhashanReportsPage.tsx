@@ -36,8 +36,10 @@ import { CentersService, RegionsService, type Center, type Region } from '../../
 import { CentreSearchField } from '../../components/CentreSearchField'
 import { CentreWiseStudentsPrint } from '../../components/reports/CentreWiseStudentsPrint'
 import { NameListPrint } from '../../components/reports/NameListPrint'
+import { ResultSheetPrint } from '../../components/reports/ResultSheetPrint'
 import { PageFrame } from '../../layout/PageFrame'
 import { splitNameListByCentre } from '../../utils/splitNameListByCentre'
+import { splitResultSheetByCentre } from '../../utils/splitResultSheetByCentre'
 import { marathiNameFieldSx } from '../../utils/marathiTransliterate'
 import type { NavItemId } from '../../layout/navConfig'
 
@@ -370,6 +372,34 @@ export const SambhashanReportsPage = ({ reportId, defaultSessionNo }: Props) => 
               />
             </CardContent>
           </Card>
+        ) : resultSheet ? (
+          <Card>
+            <CardContent sx={{ p: { xs: 1, md: 2 } }}>
+              <ResultSheetPrint
+                printId="sambhashan-report-print"
+                examTitleMr="राष्ट्रभाषा - संभाषण योग्यता परीक्षा"
+                variant="simple"
+                maxMarksLabel="१००"
+                sections={splitResultSheetByCentre(resultSheet, centres).map((section) => {
+                  const code = (section.header.centreNo ?? '').trim()
+                  const centreName = section.header.centreName
+                    ?? centres.find((c) => (c.centreNo ?? '').trim() === code)?.centreName
+                    ?? null
+                  return {
+                    header: { ...section.header, centreName },
+                    mode: section.mode,
+                    rows: section.rows.map((row) => ({
+                      rollNo: row.rollNo,
+                      name: row.name,
+                      totMarks: row.totMarks,
+                      grade: row.grade,
+                      specialRank: row.specialRank,
+                    })),
+                  }
+                })}
+              />
+            </CardContent>
+          </Card>
         ) : header ? (
           <Card>
             <CardContent>
@@ -421,39 +451,6 @@ export const SambhashanReportsPage = ({ reportId, defaultSessionNo }: Props) => 
                       </TableBody>
                     </Table>
                   </>
-                ) : null}
-
-                {resultSheet ? (
-                  <Table size="small">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Roll No</TableCell>
-                        {resultSheet.mode === 'named' ? <TableCell>Name</TableCell> : null}
-                        <TableCell>Exam Centre</TableCell>
-                        <TableCell>Marks</TableCell>
-                        <TableCell>Total</TableCell>
-                        <TableCell>Grade</TableCell>
-                        <TableCell>Result</TableCell>
-                        <TableCell>Rank</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {resultSheet.rows.map((row, index) => (
-                        <TableRow key={`${row.rollNo}-${index}`}>
-                          <TableCell>{row.rollNo ?? '-'}</TableCell>
-                          {resultSheet.mode === 'named' ? (
-                            <TableCell sx={marathiNameFieldSx['& .MuiInputBase-input']}>{row.name ?? '-'}</TableCell>
-                          ) : null}
-                          <TableCell>{row.examCentre ?? '-'}</TableCell>
-                          <TableCell>{row.marks1 ?? '-'}</TableCell>
-                          <TableCell>{row.totMarks ?? '-'}</TableCell>
-                          <TableCell>{row.grade ?? '-'}</TableCell>
-                          <TableCell>{row.result ?? '-'}</TableCell>
-                          <TableCell>{row.specialRank ?? '-'}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
                 ) : null}
 
                 {certificates ? (

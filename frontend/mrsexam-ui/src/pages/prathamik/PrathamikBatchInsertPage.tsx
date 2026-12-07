@@ -12,6 +12,8 @@ export const PrathamikBatchInsertPage = ({ defaultSessionNo, isLocked = false }:
     isLocked={isLocked}
     resolveCentre={(centreNo) => prathamikApi.resolveCentre(centreNo)}
     batchInsert={(payload) => prathamikApi.batchInsert(payload)}
+    listDashNames={(formCentre) => prathamikApi.listDashNames(formCentre)}
+    deleteDashNames={(rows) => prathamikApi.deleteDashNames(rows)}
     messageFromError={prathamikApi.messageFromError}
   />
 )

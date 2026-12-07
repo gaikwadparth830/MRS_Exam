@@ -20,6 +20,7 @@ import {
   type Region,
 } from '../api/generatedClient'
 import { CentreSearchField } from './CentreSearchField'
+import { DashNameCleanupPanel, type DashNameRow } from './DashNameCleanupPanel'
 import { FormEntryFieldRow } from './FormEntryFieldRow'
 import { MarathiNameField, MarathiPhoneticToggle } from './MarathiNameField'
 import { marathiNameFieldSx, toAsciiDigits } from '../utils/marathiTransliterate'
@@ -52,6 +53,9 @@ type Props = {
   messageFromError: (error: unknown, fallback: string) => string
   /** Optional Exit action (legacy closes form). Defaults to clear fields. */
   onExit?: () => void
+  /** Supervisor: list/delete Batch Insert placeholders (name = "-"). */
+  listDashNames?: (formCentre?: string) => Promise<DashNameRow[]>
+  deleteDashNames?: (rows: DashNameRow[]) => Promise<{ deleted: number; skipped?: number }>
 }
 
 const toList = <T,>(payload: unknown): T[] => {
@@ -83,6 +87,8 @@ export const BatchInsertForm = ({
   batchInsert,
   messageFromError,
   onExit,
+  listDashNames,
+  deleteDashNames,
 }: Props) => {
   const [centres, setCentres] = useState<Center[]>([])
   const [districts, setDistricts] = useState<District[]>([])
@@ -468,6 +474,16 @@ export const BatchInsertForm = ({
                 Exit
               </Button>
             </Stack>
+
+            {listDashNames && deleteDashNames ? (
+              <DashNameCleanupPanel
+                isLocked={isLocked}
+                preferredCentre={centreCode}
+                listDashNames={listDashNames}
+                deleteSelected={deleteDashNames}
+                messageFromError={messageFromError}
+              />
+            ) : null}
           </Stack>
         </CardContent>
       </Card>

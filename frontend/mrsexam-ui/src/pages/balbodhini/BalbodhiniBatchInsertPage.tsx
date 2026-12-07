@@ -12,6 +12,8 @@ export const BalbodhiniBatchInsertPage = ({ defaultSessionNo, isLocked = false }
     isLocked={isLocked}
     resolveCentre={(centreNo) => balbodhiniApi.resolveCentre(centreNo)}
     batchInsert={(payload) => balbodhiniApi.batchInsert(payload)}
+    listDashNames={(formCentre) => balbodhiniApi.listDashNames(formCentre)}
+    deleteDashNames={(rows) => balbodhiniApi.deleteDashNames(rows)}
     messageFromError={balbodhiniApi.messageFromError}
   />
 )

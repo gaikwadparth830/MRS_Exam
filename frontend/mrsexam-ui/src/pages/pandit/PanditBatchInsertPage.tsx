@@ -17,6 +17,7 @@ import { CentreSearchField } from '../../components/CentreSearchField'
 import { FormEntryFieldRow } from '../../components/FormEntryFieldRow'
 import { MarathiNameField, MarathiPhoneticToggle } from '../../components/MarathiNameField'
 import { marathiNameFieldSx } from '../../utils/marathiTransliterate'
+import { DashNameCleanupPanel } from '../../components/DashNameCleanupPanel'
 import { PageFrame } from '../../layout/PageFrame'
 
 type Props = {
@@ -285,6 +286,14 @@ export const PanditBatchInsertPage = ({ defaultSessionNo, isLocked = false }: Pr
                 Exit
               </Button>
             </Stack>
+
+            <DashNameCleanupPanel
+              isLocked={isLocked}
+              preferredCentre={centreCode}
+              listDashNames={(formCentre) => panditApi.listDashNames(formCentre)}
+              deleteSelected={(rows) => panditApi.deleteDashNames(rows)}
+              messageFromError={panditApi.messageFromError}
+            />
           </Stack>
         </CardContent>
       </Card>

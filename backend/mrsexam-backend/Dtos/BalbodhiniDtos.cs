@@ -54,6 +54,31 @@ namespace mrsexam_backend.Dtos
         public string? UserId { get; set; }
     }
 
+    /// <summary>Supervisor cleanup of Batch Insert placeholder rows (name = "-").</summary>
+    public sealed class DashNameDeleteRequest
+    {
+        [Required]
+        public List<int> SrNos { get; set; } = new();
+    }
+
+    public sealed class PraveenDashNameDeleteRequest
+    {
+        [Required]
+        public List<PraveenDashNameKey> Keys { get; set; } = new();
+    }
+
+    public sealed class PraveenDashNameKey
+    {
+        public short RollNo { get; set; }
+        public int RegionNo { get; set; }
+    }
+
+    public sealed class PanditDashNameDeleteRequest
+    {
+        [Required]
+        public List<short> RollNos { get; set; } = new();
+    }
+
     public sealed class CentreResolveDto
     {
         public string CentreNo { get; set; } = string.Empty;

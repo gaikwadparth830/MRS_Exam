@@ -373,6 +373,34 @@ export const panditApi = {
     return data
   },
 
+  listDashNames: async (formCentre?: string) => {
+    const { data } = await httpClient.get<Array<{
+      rollNo: number
+      name?: string | null
+      formCentre?: string | null
+      examCentre?: string | null
+      result?: string | null
+      sessionNo?: number | null
+    }>>('/api/pandit/candidates/dash-names', { params: formCentre ? { formCentre } : undefined })
+    return (data ?? []).map((row) => ({
+      key: `roll:${row.rollNo}`,
+      rollNo: row.rollNo,
+      name: row.name,
+      formCentre: row.formCentre,
+      examCentre: row.examCentre,
+      result: row.result,
+    }))
+  },
+
+  deleteDashNames: async (rows: Array<{ rollNo?: number | null }>) => {
+    const rollNos = rows.map((r) => Number(r.rollNo)).filter((n) => Number.isFinite(n) && n > 0)
+    const { data } = await httpClient.post<{ deleted: number; skipped?: number }>(
+      '/api/pandit/candidates/delete-dash-names',
+      { rollNos },
+    )
+    return data
+  },
+
   resetLock: async () => {
     const { data } = await httpClient.post<{ resgenPandit: string }>('/api/pandit/results/lock/reset')
     return data

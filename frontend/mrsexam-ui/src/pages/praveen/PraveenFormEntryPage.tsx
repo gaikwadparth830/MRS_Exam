@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Box,
@@ -26,6 +26,8 @@ import { FormEntryFieldRow } from '../../components/FormEntryFieldRow'
 import { FormEntryReadonlyMeta } from '../../components/FormEntryReadonlyMeta'
 import { MarathiNameField, MarathiPhoneticToggle } from '../../components/MarathiNameField'
 import { CandidateSearchDialog } from '../../components/CandidateSearchDialog'
+import { FormEntryShortcutsHint } from '../../components/FormEntryShortcutsHint'
+import { focusFormEntryName, useFormEntryShortcuts } from '../../hooks/useFormEntryShortcuts'
 import { useRegions } from '../../hooks/useRegions'
 import { PageFrame } from '../../layout/PageFrame'
 import { formEntryRegionDisplay } from '../../utils/formatRegionDisplay'
@@ -123,6 +125,7 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
   const currentUserId = localStorage.getItem(CURRENT_USER_ID_KEY)?.trim() ?? ''
   const { centreLimited, defaultCentre, filterOptions } = useCentreScope()
   const readOnly = isLocked || mode === 'view'
+  const formFieldsRef = useRef<HTMLDivElement | null>(null)
   const activeSessionNo = typeof defaultSessionNo === 'number' ? defaultSessionNo : sessionNo
 
   const onPhoneticAssistChange = (enabled: boolean) => {
@@ -130,7 +133,7 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
     localStorage.setItem(PHONETIC_ASSIST_KEY, enabled ? 'Y' : 'N')
   }
 
-  const loadRows = async (forSession?: number) => {
+  const loadRows = async (forSession?: number, options?: { preserveNew?: boolean }) => {
     const targetSession = typeof forSession === 'number' ? forSession : activeSessionNo
     if (typeof targetSession !== 'number') {
       return
@@ -140,6 +143,7 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
     try {
       const list = (await praveenApi.listCandidates()).map(normalizeCandidate)
       setRows(list)
+      if (options?.preserveNew) return
       if (list.length > 0) {
         setIndex(0)
         setForm(list[0])
@@ -442,15 +446,22 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
       return
     }
 
+    const stayInNew = mode === 'new'
     try {
       if (mode === 'new') {
         const created = normalizeCandidate(await praveenApi.createCandidate(payload))
-        setSuccess(`Created roll ${created.rollNo} in region ${created.regionNo}.`)
+        setSuccess(`Created roll ${created.rollNo} in region ${created.regionNo}. Ready for next.`)
       } else if (mode === 'edit' && originalKey) {
         await praveenApi.updateCandidate(originalKey.rollNo, originalKey.regionNo, payload)
         setSuccess(`Updated roll ${payload.rollNo}.`)
       }
-      await loadRows(activeSessionNo)
+      if (stayInNew) {
+        await loadRows(activeSessionNo, { preserveNew: true })
+        onNew()
+        requestAnimationFrame(() => focusFormEntryName(formFieldsRef.current))
+      } else {
+        await loadRows(activeSessionNo)
+      }
     } catch (err) {
       setError(praveenApi.messageFromError(err, 'Unable to save candidate.'))
     }
@@ -488,6 +499,26 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
     }
   }
 
+  const { onKeyDownCapture } = useFormEntryShortcuts({
+    canNew: !isLocked,
+    canSave: !isLocked && mode !== 'view',
+    canEdit: !isLocked && Boolean(form.rollNo && form.regionNo),
+    canUndo: mode !== 'view',
+    canDelete: !isLocked && Boolean(form.rollNo && form.regionNo),
+    canNavigate: rows.length > 0,
+    onNew,
+    onSave: () => { void onSave() },
+    onEdit,
+    onUndo,
+    onDelete: () => { void onDelete() },
+    onFirst: () => showRow(0),
+    onPrev: () => showRow(index - 1),
+    onNext: () => showRow(index + 1),
+    onLast: () => showRow(rows.length - 1),
+    onSearch: () => setNameSearchOpen(true),
+    containerRef: formFieldsRef,
+  })
+
   const regionDisplay = formEntryRegionDisplay(formCentreInfo, form.regionNo, regions)
 
   const modeHint = mode === 'new' ? 'New entry' : mode === 'edit' ? 'Editing' : 'Viewing'
@@ -515,6 +546,8 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
       )}
     >
       <Card
+        tabIndex={-1}
+        onKeyDownCapture={onKeyDownCapture}
         sx={{
           width: '100%',
           border: '1px solid',
@@ -531,6 +564,7 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
             ) : null}
 
             <Box
+              ref={formFieldsRef}
               sx={{
                 display: 'grid',
                 gap: 1.1,
@@ -542,13 +576,15 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
                   theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(11, 79, 108, 0.03)',
               }}
             >
-              <FormEntryReadonlyMeta
-                rollEditable
-                rollNo={form.rollNo}
-                rollDisabled={readOnly}
-                onRollChange={(rollNo) => setForm((c) => ({ ...c, rollNo }))}
-                enteredBy={form.userId ?? currentUserId}
-              />
+              <Box data-form-entry-field="rollNo">
+                <FormEntryReadonlyMeta
+                  rollEditable
+                  rollNo={form.rollNo}
+                  rollDisabled={readOnly}
+                  onRollChange={(rollNo) => setForm((c) => ({ ...c, rollNo }))}
+                  enteredBy={form.userId ?? currentUserId}
+                />
+              </Box>
 
               <FormEntryFieldRow label="Name" required>
                 <MarathiNameField
@@ -566,14 +602,16 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
               </FormEntryFieldRow>
 
               <FormEntryFieldRow label="Form Filled From Centre" required>
-                <CentreSearchField
-                  centres={centreOptions}
-                  value={selectCentreValue(form.formCentre)}
-                  disabled={readOnly || centreFieldLocked}
-                  allowEmpty={!centreLimited}
-                  helperText=""
-                  onChange={(centreNo) => void onFormCentreChange(centreNo)}
-                />
+                <Box data-form-entry-field="formCentre">
+                  <CentreSearchField
+                    centres={centreOptions}
+                    value={selectCentreValue(form.formCentre)}
+                    disabled={readOnly || centreFieldLocked}
+                    allowEmpty={!centreLimited}
+                    helperText=""
+                    onChange={(centreNo) => void onFormCentreChange(centreNo)}
+                  />
+                </Box>
                 {centreLimited ? (
                   <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
                     Limited to your assigned centre(s).
@@ -582,14 +620,16 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
               </FormEntryFieldRow>
 
               <FormEntryFieldRow label="Centre Chosen For Exam" required>
-                <CentreSearchField
-                  centres={centreOptions}
-                  value={selectCentreValue(form.examCentre)}
-                  disabled={readOnly || centreFieldLocked}
-                  allowEmpty={!centreLimited}
-                  helperText=""
-                  onChange={(centreNo) => void onExamCentreChange(centreNo)}
-                />
+                <Box data-form-entry-field="examCentre">
+                  <CentreSearchField
+                    centres={centreOptions}
+                    value={selectCentreValue(form.examCentre)}
+                    disabled={readOnly || centreFieldLocked}
+                    allowEmpty={!centreLimited}
+                    helperText=""
+                    onChange={(centreNo) => void onExamCentreChange(centreNo)}
+                  />
+                </Box>
               </FormEntryFieldRow>
 
               <FormEntryAutoValue label="Region Name" value={regionDisplay} />
@@ -624,6 +664,8 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
                 </Typography>
               ) : null}
             </Stack>
+
+            <FormEntryShortcutsHint />
 
             <CandidateSearchDialog
               open={nameSearchOpen}

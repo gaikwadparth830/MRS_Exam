@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Accordion,
   AccordionDetails,
@@ -29,10 +29,11 @@ import { FormEntryFieldRow } from '../../components/FormEntryFieldRow'
 import { FormEntryReadonlyMeta } from '../../components/FormEntryReadonlyMeta'
 import { MarathiNameField, MarathiPhoneticToggle } from '../../components/MarathiNameField'
 import { CandidateSearchDialog } from '../../components/CandidateSearchDialog'
+import { FormEntryShortcutsHint } from '../../components/FormEntryShortcutsHint'
+import { focusFormEntryName, useFormEntryShortcuts } from '../../hooks/useFormEntryShortcuts'
 import { PageFrame } from '../../layout/PageFrame'
 import {
   containsDevanagari,
-  marathiNameFieldSx,
   toAsciiDigits,
 } from '../../utils/marathiTransliterate'
 
@@ -158,10 +159,10 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
   const [originalRoll, setOriginalRoll] = useState<number | null>(null)
   const [mode, setMode] = useState<'view' | 'new' | 'edit'>('view')
   const [centres, setCentres] = useState<Center[]>([])
-  const [formCentreInfo, setFormCentreInfo] = useState<CentreResolve | null>(null)
-  const [examCentreInfo, setExamCentreInfo] = useState<CentreResolve | null>(null)
+  const [, setFormCentreInfo] = useState<CentreResolve | null>(null)
+  const [, setExamCentreInfo] = useState<CentreResolve | null>(null)
   const [centreCount, setCentreCount] = useState(0)
-  const [searchName, setSearchName] = useState('')
+  const [, setSearchName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -173,13 +174,15 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
   const currentUserId = localStorage.getItem(CURRENT_USER_ID_KEY)?.trim() ?? ''
   const activeSessionNo = defaultSessionNo
   const readOnly = isLocked || mode === 'view'
+  const formFieldsRef = useRef<HTMLDivElement | null>(null)
 
-  const loadRows = async () => {
+  const loadRows = async (options?: { preserveNew?: boolean }) => {
     setIsLoading(true)
     setError(null)
     try {
       const list = (await panditApi.listCandidates()).map(normalizeCandidate)
       setRows(list)
+      if (options?.preserveNew) return
       if (list.length > 0) {
         setIndex(0)
         setForm(list[0])
@@ -294,6 +297,41 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
     setSuccess(null)
   }
 
+  const onNew = () => {
+    if (isLocked) return
+    setMode('new')
+    setOriginalRoll(null)
+    const preferred = centreLimited ? defaultCentre : ''
+    setForm({
+      ...emptyForm(activeSessionNo),
+      formCentre: preferred,
+      examCentre: preferred,
+    })
+    setError(null)
+    setSuccess(null)
+  }
+
+  const onEdit = () => {
+    if (isLocked || !form.rollNo) return
+    setMode('edit')
+    setOriginalRoll(form.rollNo)
+    setError(null)
+    setSuccess(null)
+  }
+
+  const onUndo = () => {
+    if (rows[index]) {
+      setForm(rows[index])
+      setOriginalRoll(rows[index].rollNo)
+    } else {
+      setForm(emptyForm(activeSessionNo))
+      setOriginalRoll(null)
+    }
+    setMode('view')
+    setError(null)
+    setSuccess(null)
+  }
+
   const setSlot = (
     paper: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 'oral',
     field: 'roll' | 'session' | 'marks',
@@ -371,15 +409,22 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
       setError('Name should be in Marathi (Devanagari).')
       return
     }
+    const stayInNew = mode === 'new'
     try {
       if (mode === 'new') {
         const created = normalizeCandidate(await panditApi.createCandidate(payload))
-        setSuccess(`Created roll ${created.rollNo}. Concession: ${created.concessionFlag ?? 'N'}`)
+        setSuccess(`Created roll ${created.rollNo}. Concession: ${created.concessionFlag ?? 'N'}. Ready for next.`)
       } else if (mode === 'edit' && originalRoll != null) {
         const updated = normalizeCandidate(await panditApi.updateCandidate(originalRoll, payload))
         setSuccess(`Updated roll ${updated.rollNo}. Concession: ${updated.concessionFlag ?? 'N'}`)
       }
-      await loadRows()
+      if (stayInNew) {
+        await loadRows({ preserveNew: true })
+        onNew()
+        requestAnimationFrame(() => focusFormEntryName(formFieldsRef.current))
+      } else {
+        await loadRows()
+      }
     } catch (err) {
       setError(panditApi.messageFromError(err, 'Unable to save candidate.'))
     }
@@ -408,25 +453,25 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
     }
   }
 
-  const onSearch = async () => {
-    if (!searchName.trim()) return
-    try {
-      const matches = (await panditApi.searchByName(searchName.trim())).map(normalizeCandidate)
-      if (matches.length === 0) {
-        setError('No matching name found.')
-        return
-      }
-      setRows(matches)
-      setIndex(0)
-      setForm(matches[0])
-      setOriginalRoll(matches[0].rollNo)
-      setMode('view')
-      setSuccess(`Found ${matches.length} name match(es).`)
-      setError(null)
-    } catch (err) {
-      setError(panditApi.messageFromError(err, 'Search failed.'))
-    }
-  }
+  const { onKeyDownCapture } = useFormEntryShortcuts({
+    canNew: !isLocked,
+    canSave: !isLocked && mode !== 'view',
+    canEdit: !isLocked && Boolean(form.rollNo),
+    canUndo: mode !== 'view',
+    canDelete: !isLocked && Boolean(form.rollNo),
+    canNavigate: rows.length > 0,
+    onNew,
+    onSave: () => { void onSave() },
+    onEdit,
+    onUndo,
+    onDelete: () => { void onDelete() },
+    onFirst: () => showRow(0),
+    onPrev: () => showRow(index - 1),
+    onNext: () => showRow(index + 1),
+    onLast: () => showRow(rows.length - 1),
+    onSearch: () => setNameSearchOpen(true),
+    containerRef: formFieldsRef,
+  })
 
   const portion = (form.flgPortion ?? 'N').toUpperCase()
   const khand = (form.khandAppearing ?? 'I').toUpperCase()
@@ -455,6 +500,8 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
       )}
     >
       <Card
+        tabIndex={-1}
+        onKeyDownCapture={onKeyDownCapture}
         sx={{
           width: '100%',
           border: '1px solid',
@@ -468,6 +515,7 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
             {success ? <Alert severity="success" sx={{ py: 0.25 }}>{success}</Alert> : null}
 
             <Box
+              ref={formFieldsRef}
               sx={{
                 display: 'grid',
                 gap: 1.1,
@@ -479,13 +527,15 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
                   theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.02)' : 'rgba(11, 79, 108, 0.03)',
               }}
             >
-              <FormEntryReadonlyMeta
-                rollEditable
-                rollNo={form.rollNo}
-                rollDisabled={readOnly && mode !== 'new'}
-                onRollChange={(rollNo) => setForm((c) => ({ ...c, rollNo }))}
-                showEnteredBy={false}
-              />
+              <Box data-form-entry-field="rollNo">
+                <FormEntryReadonlyMeta
+                  rollEditable
+                  rollNo={form.rollNo}
+                  rollDisabled={readOnly && mode !== 'new'}
+                  onRollChange={(rollNo) => setForm((c) => ({ ...c, rollNo }))}
+                  showEnteredBy={false}
+                />
+              </Box>
 
               <FormEntryFieldRow label="Name" required>
                 <MarathiNameField
@@ -563,14 +613,16 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
               </Box>
 
               <FormEntryFieldRow label="Form Filled From Centre" required>
-                <CentreSearchField
-                  centres={centreOptions}
-                  value={form.formCentre ?? ''}
-                  disabled={readOnly || centreFieldLocked}
-                  allowEmpty={!centreLimited}
-                  helperText=""
-                  onChange={(v) => void onFormCentreChange(v)}
-                />
+                <Box data-form-entry-field="formCentre">
+                  <CentreSearchField
+                    centres={centreOptions}
+                    value={form.formCentre ?? ''}
+                    disabled={readOnly || centreFieldLocked}
+                    allowEmpty={!centreLimited}
+                    helperText=""
+                    onChange={(v) => void onFormCentreChange(v)}
+                  />
+                </Box>
                 {centreLimited ? (
                   <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
                     Limited to your assigned centre(s).
@@ -579,14 +631,16 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
               </FormEntryFieldRow>
 
               <FormEntryFieldRow label="Centre Chosen For Exam" required>
-                <CentreSearchField
-                  centres={centreOptions}
-                  value={form.examCentre ?? ''}
-                  disabled={readOnly || centreFieldLocked}
-                  allowEmpty={!centreLimited}
-                  helperText=""
-                  onChange={(v) => void onExamCentreChange(v)}
-                />
+                <Box data-form-entry-field="examCentre">
+                  <CentreSearchField
+                    centres={centreOptions}
+                    value={form.examCentre ?? ''}
+                    disabled={readOnly || centreFieldLocked}
+                    allowEmpty={!centreLimited}
+                    helperText=""
+                    onChange={(v) => void onExamCentreChange(v)}
+                  />
+                </Box>
               </FormEntryFieldRow>
 
               <FormEntryFieldRow label="Concession Flag">
@@ -663,28 +717,10 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
               useFlexGap
               alignItems="center"
             >
-              <Button size="small" variant="contained" disabled={isLocked} onClick={() => {
-                setMode('new')
-                setOriginalRoll(null)
-                const preferred = centreLimited ? defaultCentre : ''
-                setForm({
-                  ...emptyForm(activeSessionNo),
-                  formCentre: preferred,
-                  examCentre: preferred,
-                })
-              }}>New</Button>
-              <Button size="small" variant="outlined" disabled={isLocked || !form.rollNo} onClick={() => {
-                setMode('edit')
-                setOriginalRoll(form.rollNo)
-              }}>Update</Button>
-              <Button size="small" variant="contained" color="success" disabled={readOnly || mode === 'view'} onClick={() => void onSave()}>Save</Button>
-              <Button size="small" variant="outlined" onClick={() => {
-                if (rows[index]) {
-                  setForm(rows[index])
-                  setOriginalRoll(rows[index].rollNo)
-                }
-                setMode('view')
-              }}>Undo</Button>
+              <Button size="small" variant="contained" disabled={isLocked} onClick={onNew}>New</Button>
+              <Button size="small" variant="outlined" disabled={isLocked || !form.rollNo} onClick={onEdit}>Update</Button>
+              <Button size="small" variant="contained" color="success" disabled={isLocked || mode === 'view'} onClick={() => void onSave()}>Save</Button>
+              <Button size="small" variant="outlined" disabled={mode === 'view'} onClick={onUndo}>Undo</Button>
               <Button size="small" variant="outlined" color="error" disabled={isLocked || !form.rollNo} onClick={() => void onDelete()}>Delete</Button>
               <Button size="small" variant="outlined" disabled={!form.rollNo} onClick={() => void onCheckConcession()}>Check Concession</Button>
               <Box sx={{ flex: 1, minWidth: 8 }} />
@@ -701,6 +737,8 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
                 </Typography>
               ) : null}
             </Stack>
+
+            <FormEntryShortcutsHint />
 
             <CandidateSearchDialog
               open={nameSearchOpen}

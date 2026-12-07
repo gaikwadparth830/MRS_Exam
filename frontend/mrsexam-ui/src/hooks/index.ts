@@ -1,5 +1,6 @@
 export * from './redux'
 export * from './useApi'
+export * from './useFormEntryShortcuts'
 export * from './useGet'
 export * from './useHealth'
 export * from './usePost'

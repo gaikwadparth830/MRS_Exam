@@ -55,7 +55,7 @@ namespace mrsexam_backend.Services
             var centreCode = centreNo?.Trim();
 
             var query = from form in _db.FormPandits.AsNoTracking()
-                        where form.SessionNo == (short)session.SessionNo
+                        where form.SessionNo == (short)session.SessionNo && form.RollNo > 0
                         join centre in _db.Centres.AsNoTracking() on form.FormCentre equals centre.CentreNo into centreJoin
                         from centre in centreJoin.DefaultIfEmpty()
                         join district in _db.Districts.AsNoTracking() on centre.DistrictName equals district.DistrictName into districtJoin
@@ -110,7 +110,7 @@ namespace mrsexam_backend.Services
             var centreCode = centreNo?.Trim();
 
             var query = from form in _db.FormPandits.AsNoTracking()
-                        where form.SessionNo == (short)session.SessionNo
+                        where form.SessionNo == (short)session.SessionNo && form.RollNo > 0
                         join centre in _db.Centres.AsNoTracking() on form.FormCentre equals centre.CentreNo into centreJoin
                         from centre in centreJoin.DefaultIfEmpty()
                         join district in _db.Districts.AsNoTracking() on centre.DistrictName equals district.DistrictName into districtJoin
@@ -198,7 +198,7 @@ namespace mrsexam_backend.Services
             var centreCode = centreNo?.Trim();
 
             var query = from form in _db.FormPandits.AsNoTracking()
-                        where form.SessionNo == (short)session.SessionNo
+                        where form.SessionNo == (short)session.SessionNo && form.RollNo > 0
                         join centre in _db.Centres.AsNoTracking() on form.FormCentre equals centre.CentreNo into centreJoin
                         from centre in centreJoin.DefaultIfEmpty()
                         join district in _db.Districts.AsNoTracking() on centre.DistrictName equals district.DistrictName into districtJoin
@@ -333,7 +333,7 @@ namespace mrsexam_backend.Services
             var session = await RequireDefaultSessionAsync(cancellationToken);
 
             var query = from form in _db.FormPandits.AsNoTracking()
-                        where form.SessionNo == (short)session.SessionNo
+                        where form.SessionNo == (short)session.SessionNo && form.RollNo > 0
                             && form.Result != null
                             && form.Result.Contains("Pass")
                         join centre in _db.Centres.AsNoTracking() on form.FormCentre equals centre.CentreNo into centreJoin
@@ -388,7 +388,7 @@ namespace mrsexam_backend.Services
             var session = await RequireDefaultSessionAsync(cancellationToken);
 
             var formsQuery = from form in _db.FormPandits.AsNoTracking()
-                             where form.SessionNo == (short)session.SessionNo
+                             where form.SessionNo == (short)session.SessionNo && form.RollNo > 0
                              join centre in _db.Centres.AsNoTracking() on form.FormCentre equals centre.CentreNo into centreJoin
                              from centre in centreJoin.DefaultIfEmpty()
                              join district in _db.Districts.AsNoTracking() on centre.DistrictName equals district.DistrictName into districtJoin
@@ -507,7 +507,7 @@ namespace mrsexam_backend.Services
             var mode = (passingMode ?? "full").Trim().ToLowerInvariant();
 
             var query = from form in _db.FormPandits.AsNoTracking()
-                        where form.SessionNo == (short)session.SessionNo
+                        where form.SessionNo == (short)session.SessionNo && form.RollNo > 0
                             && form.Result != null
                         join centre in _db.Centres.AsNoTracking() on form.FormCentre equals centre.CentreNo into centreJoin
                         from centre in centreJoin.DefaultIfEmpty()
@@ -567,7 +567,7 @@ namespace mrsexam_backend.Services
             var class3 = exam?.Class3Marks ?? 245;
 
             var query = from form in _db.FormPandits.AsNoTracking()
-                        where form.SessionNo == (short)session.SessionNo
+                        where form.SessionNo == (short)session.SessionNo && form.RollNo > 0
                             && form.Result != null
                             && form.Result.ToUpper() == "FAIL"
                             && form.TotMarks != null
@@ -648,7 +648,7 @@ namespace mrsexam_backend.Services
 
             var query =
                 from form in _db.FormPandits.AsNoTracking()
-                where form.SessionNo == (short)session.SessionNo
+                where form.SessionNo == (short)session.SessionNo && form.RollNo > 0
                     && form.ExamCentre != null
                     && form.ExamCentre.Trim() != string.Empty
                 join centre in _db.Centres.AsNoTracking() on form.ExamCentre equals centre.CentreNo into centreJoin

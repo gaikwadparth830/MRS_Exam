@@ -26,9 +26,43 @@ namespace mrsexam_backend.Controllers
             {
                 return Ok(await _candidates.ListAsync(formCentre, regionNo, direction, cancellationToken));
             }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("locked", StringComparison.OrdinalIgnoreCase))
+            {
+                return Conflict(new { rule = "PND-001", message = ex.Message });
+            }
             catch (InvalidOperationException ex)
             {
-                return Conflict(new { rule = "PND-003", message = ex.Message });
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("dash-names")]
+        public async Task<IActionResult> ListDashNames([FromQuery] string? formCentre, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _candidates.ListDashNamesAsync(formCentre, cancellationToken));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost("delete-dash-names")]
+        public async Task<IActionResult> DeleteDashNames([FromBody] PanditDashNameDeleteRequest request, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return Ok(await _candidates.DeleteDashNamesAsync(request, cancellationToken));
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("locked", StringComparison.OrdinalIgnoreCase))
+            {
+                return Conflict(new { rule = "FR-035", message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
         }
 

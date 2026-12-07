@@ -306,6 +306,76 @@ namespace mrsexam_backend.Services
             return new { inserted = entities.Count };
         }
 
+        public async Task<IReadOnlyList<object>> ListDashNamesAsync(string? formCentre, CancellationToken cancellationToken)
+        {
+            await _permissions.EnsureBatchInsertAllowedAsync(cancellationToken);
+            var session = await RequireDefaultSessionAsync(cancellationToken);
+
+            var query = _db.FormPraveens.AsNoTracking()
+                .Where(f => f.SessionNo == session.SessionNo
+                    && f.Name != null
+                    && f.Name == "-");
+
+            if (!string.IsNullOrWhiteSpace(formCentre))
+            {
+                var code = formCentre.Trim();
+                query = query.Where(f => f.FormCentre == code);
+            }
+
+            var rows = await query
+                .OrderBy(f => f.FormCentre)
+                .ThenBy(f => f.RegionNo)
+                .ThenBy(f => f.RollNo)
+                .Select(f => new
+                {
+                    f.RollNo,
+                    f.RegionNo,
+                    f.Name,
+                    f.FormCentre,
+                    f.Result,
+                    f.SessionNo
+                })
+                .ToListAsync(cancellationToken);
+
+            return rows.Cast<object>().ToList();
+        }
+
+        public async Task<object> DeleteDashNamesAsync(PraveenDashNameDeleteRequest request, CancellationToken cancellationToken)
+        {
+            await _permissions.EnsureBatchInsertAllowedAsync(cancellationToken);
+            await _sessions.EnsureWritablePraveenAsync(cancellationToken);
+            var session = await RequireDefaultSessionAsync(cancellationToken);
+
+            var keys = (request.Keys ?? new List<PraveenDashNameKey>())
+                .GroupBy(k => (k.RollNo, k.RegionNo))
+                .Select(g => g.First())
+                .ToList();
+            if (keys.Count == 0)
+                throw new InvalidOperationException("Select at least one record to delete.");
+
+            var keySet = keys.Select(k => (k.RollNo, k.RegionNo)).ToHashSet();
+            var rollNos = keys.Select(k => k.RollNo).Distinct().ToList();
+            var regionNos = keys.Select(k => k.RegionNo).Distinct().ToList();
+
+            var rows = await _db.FormPraveens
+                .Where(f => f.SessionNo == session.SessionNo
+                    && rollNos.Contains(f.RollNo)
+                    && regionNos.Contains(f.RegionNo)
+                    && f.Name != null
+                    && f.Name == "-")
+                .ToListAsync(cancellationToken);
+
+            rows = rows.Where(f => keySet.Contains((f.RollNo, f.RegionNo))).ToList();
+
+            var removable = rows.Where(f => string.IsNullOrWhiteSpace(f.Result)).ToList();
+            if (removable.Count == 0)
+                throw new InvalidOperationException("No removable dash-name records found (or results already generated).");
+
+            _db.FormPraveens.RemoveRange(removable);
+            await _db.SaveChangesAsync(cancellationToken);
+            return new { deleted = removable.Count, skipped = rows.Count - removable.Count };
+        }
+
         private async Task<(string Name, short RollNo, string FormCentre, string ExamCentre, int RegionNo)> ValidateWriteAsync(
             PraveenCandidateWriteRequest request,
             bool requireOpenFormCentre,

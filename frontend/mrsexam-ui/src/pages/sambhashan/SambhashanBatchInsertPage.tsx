@@ -12,6 +12,8 @@ export const SambhashanBatchInsertPage = ({ defaultSessionNo, isLocked = false }
     isLocked={isLocked}
     resolveCentre={(centreNo) => sambhashanApi.resolveCentre(centreNo)}
     batchInsert={(payload) => sambhashanApi.batchInsert(payload)}
+    listDashNames={(formCentre) => sambhashanApi.listDashNames(formCentre)}
+    deleteDashNames={(rows) => sambhashanApi.deleteDashNames(rows)}
     messageFromError={sambhashanApi.messageFromError}
   />
 )

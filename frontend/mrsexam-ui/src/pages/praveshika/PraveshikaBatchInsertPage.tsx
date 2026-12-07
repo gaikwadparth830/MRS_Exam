@@ -12,6 +12,8 @@ export const PraveshikaBatchInsertPage = ({ defaultSessionNo, isLocked = false }
     isLocked={isLocked}
     resolveCentre={(centreNo) => praveshikaApi.resolveCentre(centreNo)}
     batchInsert={(payload) => praveshikaApi.batchInsert(payload)}
+    listDashNames={(formCentre) => praveshikaApi.listDashNames(formCentre)}
+    deleteDashNames={(rows) => praveshikaApi.deleteDashNames(rows)}
     messageFromError={praveshikaApi.messageFromError}
   />
 )

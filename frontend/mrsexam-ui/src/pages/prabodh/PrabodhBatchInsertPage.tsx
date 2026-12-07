@@ -12,6 +12,8 @@ export const PrabodhBatchInsertPage = ({ defaultSessionNo, isLocked = false }: P
     isLocked={isLocked}
     resolveCentre={(centreNo) => prabodhApi.resolveCentre(centreNo)}
     batchInsert={(payload) => prabodhApi.batchInsert(payload)}
+    listDashNames={(formCentre) => prabodhApi.listDashNames(formCentre)}
+    deleteDashNames={(rows) => prabodhApi.deleteDashNames(rows)}
     messageFromError={prabodhApi.messageFromError}
   />
 )

@@ -321,6 +321,67 @@ namespace mrsexam_backend.Services
             return new { inserted = entities.Count };
         }
 
+        public async Task<IReadOnlyList<object>> ListDashNamesAsync(string? formCentre, CancellationToken cancellationToken)
+        {
+            await _permissions.EnsureBatchInsertAllowedAsync(cancellationToken);
+            var session = await RequireDefaultSessionAsync(cancellationToken);
+
+            var query = _db.FormSubodhs.AsNoTracking()
+                .Where(f => f.SessionNo == session.SessionNo
+                    && f.Name != null
+                    && f.Name == "-");
+
+            if (!string.IsNullOrWhiteSpace(formCentre))
+            {
+                var code = formCentre.Trim();
+                query = query.Where(f => f.FormCentre == code);
+            }
+
+            var rows = await query
+                .OrderBy(f => f.FormCentre)
+                .ThenBy(f => f.RollNo)
+                .ThenBy(f => f.SrNo)
+                .Select(f => new
+                {
+                    f.SrNo,
+                    f.RollNo,
+                    f.RegionNo,
+                    f.Name,
+                    f.FormCentre,
+                    f.ExamCentre,
+                    f.Result
+                })
+                .ToListAsync(cancellationToken);
+
+            return rows.Cast<object>().ToList();
+        }
+
+        public async Task<object> DeleteDashNamesAsync(DashNameDeleteRequest request, CancellationToken cancellationToken)
+        {
+            await _permissions.EnsureBatchInsertAllowedAsync(cancellationToken);
+            await _sessions.EnsureWritableSubodhAsync(cancellationToken);
+            var session = await RequireDefaultSessionAsync(cancellationToken);
+
+            var srNos = (request.SrNos ?? new List<int>()).Distinct().ToList();
+            if (srNos.Count == 0)
+                throw new InvalidOperationException("Select at least one record to delete.");
+
+            var rows = await _db.FormSubodhs
+                .Where(f => f.SessionNo == session.SessionNo
+                    && srNos.Contains(f.SrNo)
+                    && f.Name != null
+                    && f.Name == "-")
+                .ToListAsync(cancellationToken);
+
+            var removable = rows.Where(f => string.IsNullOrWhiteSpace(f.Result)).ToList();
+            if (removable.Count == 0)
+                throw new InvalidOperationException("No removable dash-name records found (or results already generated).");
+
+            _db.FormSubodhs.RemoveRange(removable);
+            await _db.SaveChangesAsync(cancellationToken);
+            return new { deleted = removable.Count, skipped = rows.Count - removable.Count };
+        }
+
         private async Task<(string Name, string Gender, string FormCentre, string ExamCentre, int? RegionNo)> ValidateWriteAsync(
             CandidateWriteRequest request,
             bool requireOpenFormCentre,
