@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using mrsexam_backend.Dtos;
 using mrsexam_backend.Models;
 
@@ -9,13 +8,11 @@ namespace mrsexam_backend.Services
     {
         private readonly MrsexamContext _db;
         private readonly SessionService _sessions;
-        private readonly SambhashanOptions _options;
 
-        public SambhashanResultService(MrsexamContext db, SessionService sessions, IOptions<SambhashanOptions> options)
+        public SambhashanResultService(MrsexamContext db, SessionService sessions)
         {
             _db = db;
             _sessions = sessions;
-            _options = options.Value;
         }
 
         public async Task<IReadOnlyList<object>> ListAsync(int regionNo, CancellationToken cancellationToken)
@@ -42,14 +39,6 @@ namespace mrsexam_backend.Services
         public async Task<object> GenerateAsync(int regionNo, CancellationToken cancellationToken)
         {
             var session = await RequireDefaultAsync(cancellationToken);
-            var exam = await _db.Exams.AsNoTracking()
-                .FirstOrDefaultAsync(e => e.ExamNo == _options.ResultExamNo, cancellationToken)
-                ?? throw new InvalidOperationException("Exam details are missing for Sambhashan.");
-
-            var paper = await _db.Papers.AsNoTracking()
-                .FirstOrDefaultAsync(p => p.ExamNo == _options.ResultExamNo && p.PaperNo == 1, cancellationToken)
-                ?? throw new InvalidOperationException("Paper details are missing for Sambhashan.");
-
             var region = await _db.Regions.AsNoTracking()
                 .FirstOrDefaultAsync(r => r.RegionNo == regionNo, cancellationToken)
                 ?? throw new InvalidOperationException("Region not found.");
@@ -87,7 +76,7 @@ namespace mrsexam_backend.Services
 
                 foreach (var row in eligible)
                 {
-                    ApplyResultRules(row, exam, paper);
+                    ApplyResultRules(row);
                     row.ResgenRun = storedRun;
                 }
 
@@ -219,7 +208,7 @@ namespace mrsexam_backend.Services
             }
             else
             {
-                throw new InvalidOperationException("Paper 1 must be 0-100 or A.");
+                throw new InvalidOperationException("Oral must be 0-100 or A.");
             }
 
             var hadSpecialRank = !string.IsNullOrWhiteSpace(row.SpecialRank);
@@ -252,8 +241,15 @@ namespace mrsexam_backend.Services
             return new { clearedRegion = false, message = "Marks updated. Candidate result cleared." };
         }
 
-        private static void ApplyResultRules(FormSambhashan row, Exam exam, Paper paper)
+        /// <summary>
+        /// Sambhashan Yogyata grades (oral/total only):
+        /// ≥70 → Pass grade 1; 50–69 → Pass grade 2; ≤49 → Fail (X). Absent → Fail (A).
+        /// </summary>
+        private static void ApplyResultRules(FormSambhashan row)
         {
+            const int grade1Min = 70;
+            const int passMin = 50;
+
             var marks1 = row.Marks1?.Trim() ?? string.Empty;
 
             if (string.Equals(marks1, "A", StringComparison.OrdinalIgnoreCase))
@@ -264,17 +260,6 @@ namespace mrsexam_backend.Services
                 return;
             }
 
-            var total = row.TotMarks ?? 0;
-            if (row.TotMarks is null)
-                total = 0;
-
-            if (total < (exam.MinTotalKhand1 ?? 0))
-            {
-                row.Result = "Fail";
-                row.Grade = "X";
-                return;
-            }
-
             if (marks1.Length == 0)
             {
                 row.Result = "-";
@@ -282,7 +267,16 @@ namespace mrsexam_backend.Services
                 return;
             }
 
-            if (!int.TryParse(marks1, out var paperMarks) || paperMarks < (paper.MinMarks ?? 0))
+            if (!int.TryParse(marks1, out var oralMarks) || oralMarks < 0)
+            {
+                row.Result = "Fail";
+                row.Grade = "X";
+                return;
+            }
+
+            var total = row.TotMarks ?? oralMarks;
+
+            if (total < passMin)
             {
                 row.Result = "Fail";
                 row.Grade = "X";
@@ -290,14 +284,7 @@ namespace mrsexam_backend.Services
             }
 
             row.Result = "Pass";
-            if (total >= (exam.DistMarks ?? int.MaxValue))
-                row.Grade = "Vi. Yo.";
-            else if (total >= (exam.Class1Marks ?? int.MaxValue))
-                row.Grade = "1";
-            else if (total >= (exam.Class2Marks ?? int.MaxValue))
-                row.Grade = "2";
-            else
-                row.Grade = "3";
+            row.Grade = total >= grade1Min ? "1" : "2";
         }
 
         private async Task<Session> RequireDefaultAsync(CancellationToken cancellationToken)

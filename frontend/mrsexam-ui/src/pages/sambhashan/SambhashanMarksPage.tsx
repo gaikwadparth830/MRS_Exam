@@ -106,7 +106,7 @@ export const SambhashanMarksPage = ({ defaultSessionNo, isLocked = false }: Prop
   return (
     <PageFrame
       title="Marks Entry"
-      description={`Session ${defaultSessionNo ?? '-'}. Enter Paper 1 (0–100 or A). Grace is offered near grade boundaries.`}
+      description={`Session ${defaultSessionNo ?? '-'}. Enter Oral (0–100 or A). Grades: ≥70 = 1, 50–69 = 2, ≤49 = Fail. Grace near 70/50.`}
     >
       <Card>
         <CardContent>
@@ -147,7 +147,7 @@ export const SambhashanMarksPage = ({ defaultSessionNo, isLocked = false }: Prop
                   <TableRow>
                     <TableCell sx={{ fontWeight: 700 }}>Roll No</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Name</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Paper 1</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Oral</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Total</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Region</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Save</TableCell>

@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using mrsexam_backend.Dtos;
 using mrsexam_backend.Models;
 
@@ -9,13 +8,11 @@ namespace mrsexam_backend.Services
     {
         private readonly MrsexamContext _db;
         private readonly SessionService _sessions;
-        private readonly SambhashanOptions _options;
 
-        public SambhashanMarksService(MrsexamContext db, SessionService sessions, IOptions<SambhashanOptions> options)
+        public SambhashanMarksService(MrsexamContext db, SessionService sessions)
         {
             _db = db;
             _sessions = sessions;
-            _options = options.Value;
         }
 
         public async Task<IReadOnlyList<object>> ListAsync(int regionNo, short fromRoll, CancellationToken cancellationToken)
@@ -69,12 +66,10 @@ namespace mrsexam_backend.Services
             }
 
             if (!int.TryParse(paper1, out var marks) || marks < 0 || marks > 100)
-                throw new InvalidOperationException("Paper 1 must be 0-100 or A.");
+                throw new InvalidOperationException("Oral must be 0-100 or A.");
 
-            var exam = await _db.Exams.AsNoTracking()
-                .FirstOrDefaultAsync(e => e.ExamNo == _options.GraceExamNo, cancellationToken);
-
-            var graceAmount = GetGraceAmount(marks, exam);
+            // Sambhashan boundaries: grade 1 at 70, grade 2 / pass at 50.
+            var graceAmount = GetGraceAmount(marks);
             if (graceAmount > 0 && !request.AcceptGrace)
             {
                 return new MarksUpdateResponse
@@ -105,16 +100,9 @@ namespace mrsexam_backend.Services
             };
         }
 
-        private static int GetGraceAmount(int marks, Exam? exam)
+        private static int GetGraceAmount(int marks)
         {
-            if (exam is null) return 0;
-
-            var boundaries = new[] { exam.Class1Marks, exam.Class2Marks, exam.Class3Marks, exam.DistMarks }
-                .Where(b => b.HasValue)
-                .Select(b => b!.Value)
-                .Distinct();
-
-            foreach (var boundary in boundaries)
+            foreach (var boundary in new[] { 70, 50 })
             {
                 var diff = boundary - marks;
                 if (diff is 1 or 2) return diff;

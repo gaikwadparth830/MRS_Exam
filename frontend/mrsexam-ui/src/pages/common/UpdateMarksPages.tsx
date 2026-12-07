@@ -12,6 +12,10 @@ const paper1: MarkFieldDef[] = [
   { key: 'paper1', label: 'Paper 1', responseKey: 'marks1' },
 ]
 
+const sambhashanOral: MarkFieldDef[] = [
+  { key: 'paper1', label: 'Oral', responseKey: 'marks1' },
+]
+
 const paper12: MarkFieldDef[] = [
   { key: 'paper1', label: 'Paper 1', responseKey: 'marks1' },
   { key: 'paper2', label: 'Paper 2', responseKey: 'marks2' },
@@ -71,7 +75,7 @@ export const PrathamikUpdateMarksPage = () => (
 export const SambhashanUpdateMarksPage = () => (
   <UpdateMarksForm
     examLabel="Sambhashan"
-    fields={paper1}
+    fields={sambhashanOral}
     totalFromKeys={['paper1']}
     getCorrection={sambhashanApi.getCorrection}
     saveCorrection={sambhashanApi.saveCorrection}

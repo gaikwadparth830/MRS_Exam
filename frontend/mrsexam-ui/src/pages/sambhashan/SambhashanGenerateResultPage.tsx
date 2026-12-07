@@ -84,7 +84,7 @@ export const SambhashanGenerateResultPage = ({ defaultSessionNo, onResultGenerat
   return (
     <PageFrame
       title="Generate Result"
-      description={`Session ${defaultSessionNo ?? '-'}. Region is submitted as an integer. Apply pass/fail, grade, and region ranks.`}
+      description={`Session ${defaultSessionNo ?? '-'}. Grades: ≥70 = 1, 50–69 = 2, ≤49 = Fail. Region ranks for top Pass.`}
     >
       <Card>
         <CardContent>
@@ -129,7 +129,7 @@ export const SambhashanGenerateResultPage = ({ defaultSessionNo, onResultGenerat
                 <TableHead>
                   <TableRow>
                     <TableCell sx={{ fontWeight: 700 }}>Roll No</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Paper 1</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Oral</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Total</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Grade</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Rank</TableCell>
