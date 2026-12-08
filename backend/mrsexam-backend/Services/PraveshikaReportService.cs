@@ -138,7 +138,14 @@ public sealed class PraveshikaReportService
 				where (int?)r.RegionNo == regionNo
 				select r.RegionName).FirstOrDefaultAsync(cancellationToken);
 		}
-		ReportHeaderDto header = BuildHeader(session, (normalizedMode == "named") ? "Result Sheet" : "Result Sheet (No Name)", centreCode, null, regionName);
+		string centreName = null;
+		if (!string.IsNullOrWhiteSpace(centreCode))
+		{
+			centreName = await (from c in _db.Centres.AsNoTracking()
+				where c.CentreNo == centreCode
+				select c.CentreName).FirstOrDefaultAsync(cancellationToken);
+		}
+		ReportHeaderDto header = BuildHeader(session, (normalizedMode == "named") ? "Result Sheet" : "Result Sheet (No Name)", centreCode, centreName, regionName);
 		header.ResultDate = session.ResultDate;
 		header.RowCount = rows.Count;
 		return new ResultSheetReportDto

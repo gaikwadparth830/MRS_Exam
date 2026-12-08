@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using mrsexam_backend.Models;
+using mrsexam_backend.Services;
 
 namespace mrsexam_backend.Controllers
 {
@@ -9,8 +10,32 @@ namespace mrsexam_backend.Controllers
     public sealed class FormPanditController : ControllerBase
     {
         private readonly MrsexamContext _db;
+        private readonly PanditFormUnicodeMigrationService _unicodeMigration;
 
-        public FormPanditController(MrsexamContext db) => _db = db;
+        public FormPanditController(MrsexamContext db, PanditFormUnicodeMigrationService unicodeMigration)
+        {
+            _db = db;
+            _unicodeMigration = unicodeMigration;
+        }
+
+        // GET: api/formpandit/unicode-convert/preview
+        [HttpGet("unicode-convert/preview")]
+        public async Task<IActionResult> PreviewUnicodeConvert(CancellationToken cancellationToken)
+        {
+            var preview = await _unicodeMigration.PreviewAsync(cancellationToken);
+            return Ok(preview);
+        }
+
+        // POST: api/formpandit/unicode-convert/apply
+        [HttpPost("unicode-convert/apply")]
+        public async Task<IActionResult> ApplyUnicodeConvert(CancellationToken cancellationToken)
+        {
+            var result = await _unicodeMigration.ApplyAsync(cancellationToken);
+            if (result.Errors.Count > 0 && result.RowsUpdated == 0)
+                return BadRequest(result);
+
+            return Ok(result);
+        }
 
         // GET: api/formpandit
         [HttpGet]

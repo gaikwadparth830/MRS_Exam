@@ -1,7 +1,9 @@
 import { Box, Typography } from '@mui/material'
 
+import type { Center } from '../../api/generatedClient'
 import type { ReportPrintHeader } from './ReportPrintChrome'
 import { marathiNameFieldSx } from '../../utils/marathiTransliterate'
+import { resolveCentreName } from '../../utils/resolveCentreName'
 
 export type ResultSheetPrintRow = {
   rollNo?: number | null
@@ -28,11 +30,13 @@ type Props = {
   signatoryTitle?: string
   /**
    * `simple` — Balbodhini/Prathamik-style: क्रमसंख्या, name?, कुल प्राप्तांक (१००), श्रेणी
-   * `full` — Prabodh/Praveen/Pandit: seat no, name?, optional, total, oral, grade
+   * `full` — Prabodh/Praveen/Pandit: क्रमसंख्या, name?, optional, total, oral, grade
    */
   variant?: 'simple' | 'full'
   /** Shown in simple total header, e.g. १०० */
   maxMarksLabel?: string
+  /** Used to resolve परीक्षा केंद्र name when header.centreName is missing. */
+  centres?: Center[]
 }
 
 const MONTH_HI: Record<string, string> = {
@@ -68,7 +72,7 @@ const MONTH_DV: Record<string, string> = {
   'ÊºÉiÉÆ¤É®ú': 'सितंबर',
 }
 
-const GRADE_NOTE = 'श्रेणी कुल लिखित प्राप्तांक के आधार पर दी गई है।'
+const GRADE_NOTE = 'केवल लिखित प्राप्तांकों के आधार पर ही श्रेणी निर्धारित की जाती है।'
 
 const marathiSx = marathiNameFieldSx['& .MuiInputBase-input']
 
@@ -203,22 +207,27 @@ const CentreBlock = ({
           fontSize: '12pt',
           fontWeight: 700,
           lineHeight: 1.3,
-          mb: 0.25,
+          mb: 0.75,
         }}
       >
         {sessionLine ?? '\u00a0'}
       </Typography>
-      <Typography
-        sx={{
-          textAlign: 'center',
-          fontSize: '13pt',
-          fontWeight: 700,
-          lineHeight: 1.3,
-          mb: 1.5,
-        }}
-      >
-        परीक्षा - फल
-      </Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1.75 }}>
+        <Typography
+          sx={{
+            textAlign: 'center',
+            fontSize: '13pt',
+            fontWeight: 700,
+            lineHeight: 1.3,
+            px: 2.5,
+            py: 0.35,
+            border: '1.5px solid #000',
+            borderRadius: '10px',
+          }}
+        >
+          परीक्षा - फल
+        </Typography>
+      </Box>
 
       <Box
         component="table"
@@ -264,14 +273,7 @@ const CentreBlock = ({
       >
         <thead>
           <tr>
-            {simple ? (
-              <th>क्रमसंख्या</th>
-            ) : (
-              <th>
-                <Box component="span" sx={{ display: 'block' }}>बैठक</Box>
-                <Box component="span" sx={{ display: 'block' }}>संख्या</Box>
-              </th>
-            )}
+            <th>क्रमसंख्या</th>
             {showNames ? <th>परीक्षार्थी का नाम</th> : null}
             {!simple ? (
               <th>
@@ -319,7 +321,7 @@ const CentreBlock = ({
           परीक्षा केंद्र : {centreName?.trim() || '—'}
         </Typography>
         <Typography sx={{ fontSize: '11pt', fontWeight: 600 }}>
-          {simple ? 'क्रमसंख्या' : 'बैठक संख्या'} :{' '}
+          क्रमसंख्या :{' '}
           {fromRoll != null && toRoll != null ? `${fromRoll} से ${toRoll}` : '—'}
         </Typography>
         {!simple ? (
@@ -335,14 +337,14 @@ const CentreBlock = ({
           justifyContent: 'space-between',
           alignItems: 'flex-end',
           gap: 3,
-          mt: 2.5,
+          mt: 3,
         }}
       >
         <Typography sx={{ fontSize: '11pt', fontWeight: 600 }}>
-          {simple ? 'परीक्षा फल तारीख' : 'परीक्षा की तारीख'} : {dateText}
+          परीक्षा फल तारीख : {dateText}
         </Typography>
         <Box sx={{ textAlign: 'center', minWidth: '42%' }}>
-          <Box sx={{ borderBottom: '1px solid #000', height: '22pt', mb: 0.5, mx: '12%' }} />
+          <Box sx={{ borderBottom: '1px solid #000', height: '28pt', mb: 0.5, mx: '10%' }} />
           <Typography sx={{ fontSize: '11pt', fontWeight: 600 }}>
             {signatoryTitle}
           </Typography>
@@ -363,6 +365,7 @@ export const ResultSheetPrint = ({
   signatoryTitle = 'सचिव, परीक्षा विभाग',
   variant = 'full',
   maxMarksLabel = '१००',
+  centres = [],
 }: Props) => {
   const blocks = sections.length > 0
     ? sections.map((section, sectionIndex) => {
@@ -371,9 +374,12 @@ export const ResultSheetPrint = ({
           key: `res-${sectionIndex}-${code}`,
           rows: section.rows,
           sessionLine: formatSessionLine(section.header.month, section.header.year),
-          centreName: section.header.centreName?.trim()
-            || section.header.centreNo?.trim()
-            || null,
+          // Legacy footer shows centre name only (not centre code).
+          centreName: resolveCentreName(
+            centres,
+            section.header.centreNo,
+            section.header.centreName,
+          ),
           showNames: section.mode !== 'noname',
           dateText: formatPrintDate(section.header.resultDate),
         }

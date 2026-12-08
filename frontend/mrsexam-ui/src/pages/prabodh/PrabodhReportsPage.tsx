@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   CardContent,
-  Checkbox,
   FormControl,
   FormControlLabel,
   FormLabel,
@@ -43,10 +42,15 @@ import { CentreWiseStudentsPrint } from '../../components/reports/CentreWiseStud
 import { MarkSheetPrint } from '../../components/reports/MarkSheetPrint'
 import { NameListPrint } from '../../components/reports/NameListPrint'
 import { ReportPrintChrome } from '../../components/reports/ReportPrintChrome'
+import {
+  formatResultSheetSessionText,
+  ResultSheetFilters,
+  type ResultSheetCentreScope,
+  type ResultSheetRegionScope,
+} from '../../components/reports/ResultSheetFilters'
 import { ResultSheetPrint } from '../../components/reports/ResultSheetPrint'
 import { PageFrame } from '../../layout/PageFrame'
 import type { NavItemId } from '../../layout/navConfig'
-import { filterCentresByRegion } from '../../utils/filterCentresByRegion'
 import { splitNameListByCentre } from '../../utils/splitNameListByCentre'
 import { splitResultSheetByCentre } from '../../utils/splitResultSheetByCentre'
 
@@ -115,9 +119,9 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
   const [regions, setRegions] = useState<Region[]>([])
   const [centreNo, setCentreNo] = useState('')
   const [attendanceCentreNos, setAttendanceCentreNos] = useState<string[]>([])
-  const [resultSheetCentreNos, setResultSheetCentreNos] = useState<string[]>([])
-  const [resultSheetAllCentres, setResultSheetAllCentres] = useState(true)
   const [regionNo, setRegionNo] = useState<number | ''>('')
+  const [regionScope, setRegionScope] = useState<ResultSheetRegionScope>('selected')
+  const [centreScope, setCentreScope] = useState<ResultSheetCentreScope>('all')
   const [mode, setMode] = useState<'named' | 'noname'>('named')
   const [fromRoll, setFromRoll] = useState('')
   const [toRoll, setToRoll] = useState('')
@@ -127,6 +131,9 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
   const [nameListScope, setNameListScope] = useState<'all' | 'centre'>('all')
   /** Override printed result date on mark sheet (dd/mm/yyyy stored as ISO date input). */
   const [markSheetResultDate, setMarkSheetResultDate] = useState('')
+  const [sessionMonth, setSessionMonth] = useState<string | null>(null)
+  const [sessionYear, setSessionYear] = useState<string | null>(null)
+  const [resultDate, setResultDate] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
@@ -144,15 +151,27 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
     let mounted = true
     const load = async () => {
       try {
-        const [centrePayload, districtPayload, regionPayload] = await Promise.all([
+        const [centrePayload, districtPayload, regionPayload, session] = await Promise.all([
           CentersService.getApiCenters(),
           DistrictsService.getApiDistricts(),
           RegionsService.getApiRegions(),
+          prabodhApi.getCurrentSession(),
         ])
         if (!mounted) return
         setCentres(toList<Center>(centrePayload))
         setDistricts(toList<District>(districtPayload))
         setRegions(toList<Region>(regionPayload))
+        setSessionMonth(session?.month ?? null)
+        const sessionText = session?.sessionNo != null ? String(session.sessionNo) : ''
+        setSessionYear(sessionText.length >= 4 ? sessionText.slice(0, 4) : sessionText || null)
+        if (session?.resultDate) {
+          const parsed = new Date(session.resultDate)
+          if (!Number.isNaN(parsed.getTime())) {
+            const iso = parsed.toISOString().slice(0, 10)
+            setResultDate(iso)
+            setMarkSheetResultDate(iso)
+          }
+        }
       } catch {
         if (mounted) {
           setCentres([])
@@ -166,20 +185,6 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
       mounted = false
     }
   }, [])
-
-  const centresForPicker = useMemo(() => {
-    if (reportId !== 'report-result-sheet') return centres
-    return filterCentresByRegion(centres, districts, regionNo)
-  }, [centres, districts, regionNo, reportId])
-
-  useEffect(() => {
-    if (reportId !== 'report-result-sheet') return
-    setResultSheetCentreNos((prev) =>
-      prev.filter((code) =>
-        centresForPicker.some((centre) => (centre.centreNo ?? '').trim() === code.trim()),
-      ),
-    )
-  }, [centresForPicker, reportId])
 
   const clearResults = () => {
     setAttendanceSections([])
@@ -239,31 +244,14 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
           setNameList(await prabodhApi.getNameListReport(undefined))
         }
       } else if (reportId === 'report-result-sheet') {
-        if (regionNo === '') throw new Error('Select region.')
-        const selected = resultSheetAllCentres
-          ? []
-          : resultSheetCentreNos.map((code) => code.trim()).filter(Boolean)
-        if (!resultSheetAllCentres && selected.length === 0) {
-          throw new Error('Select at least one centre, or choose All centres.')
-        }
-        if (selected.length === 0) {
-          const report = await prabodhApi.getResultSheetReport({
-            mode,
-            regionNo: Number(regionNo),
-          })
-          setResultSheetSections(splitResultSheetByCentre(report, centres) as ResultSheetReport[])
-        } else {
-          const sections = await Promise.all(
-            selected.map((code) =>
-              prabodhApi.getResultSheetReport({
-                mode,
-                centreNo: code,
-                regionNo: Number(regionNo),
-              }),
-            ),
-          )
-          setResultSheetSections(sections)
-        }
+        if (regionScope === 'selected' && regionNo === '') throw new Error('Select region.')
+        if (centreScope === 'selected' && !centreNo.trim()) throw new Error('Select exam centre.')
+        const report = await prabodhApi.getResultSheetReport({
+          mode,
+          centreNo: centreScope === 'selected' ? centreNo.trim() || undefined : undefined,
+          regionNo: regionScope === 'selected' && regionNo !== '' ? Number(regionNo) : undefined,
+        })
+        setResultSheetSections(splitResultSheetByCentre(report, centres) as ResultSheetReport[])
       } else if (reportId === 'report-mark-sheet') {
         if (regionNo === '') throw new Error('Select region (location).')
         if (markSheetScope === 'selected') {
@@ -316,11 +304,9 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
 
   const showCentre = reportId === 'report-attendance'
     || reportId === 'report-name-list'
-    || reportId === 'report-result-sheet'
     || reportId === 'report-hall-ticket'
 
-  const showRegion = reportId === 'report-result-sheet'
-    || reportId === 'report-mark-sheet'
+  const showRegion = reportId === 'report-mark-sheet'
     || reportId === 'report-certificate'
     || reportId === 'report-register'
     || reportId === 'report-lost-by-2'
@@ -337,7 +323,11 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
       actions={(
         <Stack direction="row" spacing={1}>
           <Button variant="contained" onClick={() => void onGenerate()} disabled={isLoading}>
-            {isLoading ? 'Generating…' : 'Generate'}
+            {isLoading
+              ? 'Generating…'
+              : reportId === 'report-result-sheet'
+                ? 'Print Preview'
+                : 'Generate'}
           </Button>
           <Button variant="outlined" onClick={() => window.print()} disabled={!header}>
             Print
@@ -348,6 +338,32 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
       <Stack spacing={2}>
         <Card className="no-print">
           <CardContent>
+            {reportId === 'report-result-sheet' ? (
+              <ResultSheetFilters
+                examLabel="प्रबोध"
+                sessionText={formatResultSheetSessionText(
+                  sessionMonth ?? header?.month,
+                  sessionYear ?? header?.year,
+                  defaultSessionNo ?? header?.sessionNo,
+                )}
+                regions={regions}
+                centres={centres}
+                districts={districts}
+                regionScope={regionScope}
+                regionNo={regionNo}
+                onRegionScopeChange={setRegionScope}
+                onRegionNoChange={setRegionNo}
+                centreScope={centreScope}
+                centreNo={centreNo}
+                onCentreScopeChange={setCentreScope}
+                onCentreNoChange={setCentreNo}
+                resultDate={resultDate}
+                onResultDateChange={setResultDate}
+                mode={mode}
+                onModeChange={setMode}
+                error={error}
+              />
+            ) : (
             <Stack spacing={2}>
               <Typography variant="body2" color="text.secondary">
                 Session {defaultSessionNo ?? header?.sessionNo ?? '-'}
@@ -391,7 +407,6 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                   <FormControl size="small" fullWidth>
                     <InputLabel id="report-region-label">
                       {reportId === 'report-certificate'
-                        || reportId === 'report-result-sheet'
                         || reportId === 'report-mark-sheet'
                         ? 'Region *'
                         : 'Region'}
@@ -400,7 +415,6 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                       labelId="report-region-label"
                       label={
                         reportId === 'report-certificate'
-                          || reportId === 'report-result-sheet'
                           || reportId === 'report-mark-sheet'
                           ? 'Region *'
                           : 'Region'
@@ -409,13 +423,9 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                       onChange={(e) => {
                         const next = e.target.value as number | ''
                         setRegionNo(next === '' ? '' : Number(next))
-                        if (reportId === 'report-result-sheet') {
-                          setResultSheetCentreNos([])
-                          setResultSheetAllCentres(true)
-                        }
                       }}
                     >
-                      {reportId === 'report-result-sheet' || reportId === 'report-mark-sheet'
+                      {reportId === 'report-mark-sheet'
                         ? <MenuItem value="" disabled>Select region</MenuItem>
                         : reportId !== 'report-certificate'
                           ? <MenuItem value="">All regions</MenuItem>
@@ -459,41 +469,6 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                         helperText="Select one or more centres. Print starts a new page for each centre."
                         onChange={setAttendanceCentreNos}
                       />
-                    ) : reportId === 'report-result-sheet' ? (
-                      <Stack spacing={1}>
-                        <FormControlLabel
-                          control={(
-                            <Checkbox
-                              checked={resultSheetAllCentres}
-                              disabled={regionNo === ''}
-                              onChange={(e) => {
-                                const all = e.target.checked
-                                setResultSheetAllCentres(all)
-                                if (all) setResultSheetCentreNos([])
-                              }}
-                            />
-                          )}
-                          label={`All centres in region${centresForPicker.length ? ` (${centresForPicker.length})` : ''}`}
-                        />
-                        <CentreSearchField
-                          multiple
-                          label="Exam Centres"
-                          centres={centresForPicker}
-                          value={resultSheetCentreNos}
-                          disabled={regionNo === '' || resultSheetAllCentres}
-                          helperText={
-                            regionNo === ''
-                              ? 'Select a region first'
-                              : resultSheetAllCentres
-                                ? 'All centres selected — uncheck to pick specific centres. Print starts a new page per centre.'
-                                : 'Select one or more centres. Print starts a new page per centre.'
-                          }
-                          onChange={(codes) => {
-                            setResultSheetAllCentres(false)
-                            setResultSheetCentreNos(codes)
-                          }}
-                        />
-                      </Stack>
                     ) : reportId === 'report-name-list' ? (
                       nameListScope === 'centre' ? (
                         <CentreSearchField
@@ -515,21 +490,6 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                       />
                     )}
                   </Box>
-                ) : null}
-
-                {reportId === 'report-result-sheet' ? (
-                  <FormControl size="small" fullWidth>
-                    <InputLabel id="report-mode-label">Layout</InputLabel>
-                    <Select
-                      labelId="report-mode-label"
-                      label="Layout"
-                      value={mode}
-                      onChange={(e) => setMode(e.target.value as 'named' | 'noname')}
-                    >
-                      <MenuItem value="named">With names</MenuItem>
-                      <MenuItem value="noname">Without names</MenuItem>
-                    </Select>
-                  </FormControl>
                 ) : null}
 
                 {showRollRange ? (
@@ -566,6 +526,7 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
 
               {error ? <Alert severity="error">{error}</Alert> : null}
             </Stack>
+            )}
           </CardContent>
         </Card>
 
@@ -591,13 +552,16 @@ export const PrabodhReportsPage = ({ reportId, defaultSessionNo }: Props) => {
               <ResultSheetPrint
                 printId={PRINT_ID}
                 examTitleMr="राष्ट्रभाषा प्रबोध परीक्षा"
+                centres={centres}
                 sections={resultSheetSections.map((section) => {
-                  const code = (section.header.centreNo ?? '').trim()
-                  const centreName = section.header.centreName
-                    ?? centres.find((centre) => (centre.centreNo ?? '').trim() === code)?.centreName
-                    ?? null
+                  const code = (section.header.centreNo ?? section.rows[0]?.examCentre ?? '').trim()
                   return {
-                    header: { ...section.header, centreName },
+                    header: {
+                      ...section.header,
+                      centreNo: code || section.header.centreNo,
+                      centreName: section.header.centreName,
+                      resultDate: resultDate.trim() || section.header.resultDate,
+                    },
                     mode: section.mode,
                     rows: section.rows.map((row) => ({
                       rollNo: row.rollNo,

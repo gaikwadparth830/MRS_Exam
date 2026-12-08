@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   CardContent,
-  Checkbox,
   FormControl,
   FormControlLabel,
   FormLabel,
@@ -34,16 +33,15 @@ import {
   type ReportHeader,
   type ResultSheetReport,
 } from '../../api/pandit/client'
-import { CentersService, DistrictsService, RegionsService, type Center, type District, type Region } from '../../api/generatedClient'
+import { CentersService, RegionsService, type Center, type Region } from '../../api/generatedClient'
 import { CentreSearchField } from '../../components/CentreSearchField'
 import { AttendanceSheetPrint } from '../../components/reports/AttendanceSheetPrint'
 import { CentreWiseStudentsPrint } from '../../components/reports/CentreWiseStudentsPrint'
 import { NameListPrint } from '../../components/reports/NameListPrint'
+import { PanditResultSheetPrint } from '../../components/reports/PanditResultSheetPrint'
 import { ReportPrintChrome } from '../../components/reports/ReportPrintChrome'
-import { ResultSheetPrint } from '../../components/reports/ResultSheetPrint'
 import { PageFrame } from '../../layout/PageFrame'
 import type { NavItemId } from '../../layout/navConfig'
-import { filterCentresByRegion } from '../../utils/filterCentresByRegion'
 import { splitNameListByCentre } from '../../utils/splitNameListByCentre'
 import { splitResultSheetByCentre } from '../../utils/splitResultSheetByCentre'
 
@@ -60,11 +58,13 @@ type ReportKind =
   | 'report-lost-by-2'
   | 'report-centre-wise-students'
 
-type ResultDetailsData = Awaited<ReturnType<typeof panditApi.getResultDetailsReport>>
 type MarkSheetData = Awaited<ReturnType<typeof panditApi.getMarkSheetReport>>
 type RanksData = Awaited<ReturnType<typeof panditApi.getRanksReport>>
 type PassingData = Awaited<ReturnType<typeof panditApi.getStudentsPassingReport>>
 type LostData = Awaited<ReturnType<typeof panditApi.getLostBy2Report>>
+
+const isPanditResultPrint = (reportId: ReportKind) =>
+  reportId === 'report-result-sheet' || reportId === 'report-result-details'
 
 type Props = {
   reportId: ReportKind
@@ -74,8 +74,14 @@ type Props = {
 const titles: Record<ReportKind, { title: string; description: string }> = {
   'report-attendance': { title: 'Attendance Sheet', description: 'Select one or more centres. Each centre prints on a new page.' },
   'report-name-list': { title: 'Name List', description: 'Candidate name list by centre/region.' },
-  'report-result-sheet': { title: 'Result Sheet', description: 'Khand tots, grade, result, rank.' },
-  'report-result-details': { title: 'Result Details', description: 'Papers 1–8, oral, khand tots, flags.' },
+  'report-result-sheet': {
+    title: 'Result Sheet',
+    description: 'Summary परीक्षा फल — total, oral, optional, grade, result (Rpt_ResultPandit).',
+  },
+  'report-result-details': {
+    title: 'Result Details',
+    description: 'Detailed परीक्षा फल — papers 1–8, total, oral, grade, result (Rpt_ResultPanditDetails).',
+  },
   'report-mark-sheet': { title: 'Mark Sheet', description: 'Variant new with optional portion filter.' },
   'report-certificate': { title: 'Certificate', description: 'Pass / Khand pass candidates.' },
   'report-register': { title: 'Register', description: 'Centre counts and pass rates.' },
@@ -107,14 +113,13 @@ export const isPanditReportNavId = (id: NavItemId): id is ReportKind =>
 export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
   const meta = titles[reportId]
   const [centres, setCentres] = useState<Center[]>([])
-  const [districts, setDistricts] = useState<District[]>([])
   const [regions, setRegions] = useState<Region[]>([])
   const [centreNo, setCentreNo] = useState('')
   const [attendanceCentreNos, setAttendanceCentreNos] = useState<string[]>([])
-  const [resultSheetCentreNos, setResultSheetCentreNos] = useState<string[]>([])
-  const [resultSheetAllCentres, setResultSheetAllCentres] = useState(true)
   const [regionNo, setRegionNo] = useState<number | ''>('')
-  const [mode, setMode] = useState<'named' | 'noname'>('named')
+  /** Shared by Result Sheet + Result Details (legacy Frm_ResultSheet Pandit). */
+  const [resultSheetCentreScope, setResultSheetCentreScope] = useState<'all' | 'selected'>('all')
+  const [resultDate, setResultDate] = useState('')
   const [fromRoll, setFromRoll] = useState('')
   const [toRoll, setToRoll] = useState('')
   const [portion, setPortion] = useState<'ALL' | 'N' | 'O'>('ALL')
@@ -126,7 +131,7 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
   const [attendanceSections, setAttendanceSections] = useState<AttendanceReport[]>([])
   const [nameList, setNameList] = useState<NameListReport | null>(null)
   const [resultSheetSections, setResultSheetSections] = useState<ResultSheetReport[]>([])
-  const [resultDetails, setResultDetails] = useState<ResultDetailsData | null>(null)
+  const [resultDetailsSections, setResultDetailsSections] = useState<ResultSheetReport[]>([])
   const [markSheet, setMarkSheet] = useState<MarkSheetData | null>(null)
   const [certificates, setCertificates] = useState<CertificateReport | null>(null)
   const [register, setRegister] = useState<RegisterReport | null>(null)
@@ -136,42 +141,46 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
   const [centreWiseStudents, setCentreWiseStudents] = useState<CentreWiseStudentsReport | null>(null)
 
   useEffect(() => {
-    void Promise.all([
-      CentersService.getApiCenters(),
-      DistrictsService.getApiDistricts(),
-      RegionsService.getApiRegions(),
-    ])
-      .then(([c, d, r]) => {
-        setCentres(toList<Center>(c))
-        setDistricts(toList<District>(d))
-        setRegions(toList<Region>(r))
-      })
-      .catch(() => {
-        setCentres([])
-        setDistricts([])
-        setRegions([])
-      })
+    let mounted = true
+    const load = async () => {
+      try {
+        const [centrePayload, regionPayload, session] = await Promise.all([
+          CentersService.getApiCenters(),
+          RegionsService.getApiRegions(),
+          panditApi.getCurrentSession(),
+        ])
+        if (!mounted) return
+        setCentres(toList<Center>(centrePayload))
+        setRegions(toList<Region>(regionPayload))
+        if (session?.resultDate) {
+          const parsed = new Date(session.resultDate)
+          if (!Number.isNaN(parsed.getTime())) {
+            setResultDate(parsed.toISOString().slice(0, 10))
+          }
+        }
+      } catch {
+        if (mounted) {
+          setCentres([])
+          setRegions([])
+        }
+      }
+    }
+    void load()
+    return () => {
+      mounted = false
+    }
   }, [])
 
-  const centresForPicker = useMemo(() => {
-    if (reportId !== 'report-result-sheet') return centres
-    return filterCentresByRegion(centres, districts, regionNo)
-  }, [centres, districts, regionNo, reportId])
-
-  useEffect(() => {
-    if (reportId !== 'report-result-sheet') return
-    setResultSheetCentreNos((prev) =>
-      prev.filter((code) =>
-        centresForPicker.some((centre) => (centre.centreNo ?? '').trim() === code.trim()),
-      ),
-    )
-  }, [centresForPicker, reportId])
+  const panditCentres = useMemo(() => {
+    const flagged = centres.filter((c) => (c.panditFlag ?? '').trim().toUpperCase() === 'Y')
+    return flagged.length > 0 ? flagged : centres
+  }, [centres])
 
   const clearResults = () => {
     setAttendanceSections([])
     setNameList(null)
     setResultSheetSections([])
-    setResultDetails(null)
+    setResultDetailsSections([])
     setMarkSheet(null)
     setCertificates(null)
     setRegister(null)
@@ -190,7 +199,7 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
     return attendanceSections[0]?.header
       ?? nameList?.header
       ?? resultSheetSections[0]?.header
-      ?? resultDetails?.header
+      ?? resultDetailsSections[0]?.header
       ?? markSheet?.header
       ?? certificates?.header
       ?? register?.header
@@ -199,7 +208,7 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
       ?? lostByTwo?.header
       ?? centreWiseStudents?.header
       ?? null
-  }, [attendanceSections, nameList, resultSheetSections, resultDetails, markSheet, certificates, register, ranks, passing, lostByTwo, centreWiseStudents])
+  }, [attendanceSections, nameList, resultSheetSections, resultDetailsSections, markSheet, certificates, register, ranks, passing, lostByTwo, centreWiseStudents])
 
   const onGenerate = async () => {
     setError(null)
@@ -220,36 +229,25 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
           regionNo === '' ? undefined : Number(regionNo),
         ))
       } else if (reportId === 'report-result-sheet') {
-        if (regionNo === '') throw new Error('Select region.')
-        const selected = resultSheetAllCentres
-          ? []
-          : resultSheetCentreNos.map((code) => code.trim()).filter(Boolean)
-        if (!resultSheetAllCentres && selected.length === 0) {
-          throw new Error('Select at least one centre, or choose All centres.')
+        if (resultSheetCentreScope === 'selected' && !centreNo.trim()) {
+          throw new Error('Select exam centre.')
         }
-        if (selected.length === 0) {
-          const report = await panditApi.getResultSheetReport({
-            mode,
-            regionNo: Number(regionNo),
-          })
-          setResultSheetSections(splitResultSheetByCentre(report, centres) as ResultSheetReport[])
-        } else {
-          const sections = await Promise.all(
-            selected.map((code) =>
-              panditApi.getResultSheetReport({
-                mode,
-                centreNo: code,
-                regionNo: Number(regionNo),
-              }),
-            ),
-          )
-          setResultSheetSections(sections)
-        }
+        const report = await panditApi.getResultSheetReport({
+          mode: 'noname',
+          centreNo: resultSheetCentreScope === 'selected' ? centreNo.trim() || undefined : undefined,
+        })
+        setResultSheetSections(splitResultSheetByCentre(report, centres) as ResultSheetReport[])
       } else if (reportId === 'report-result-details') {
-        setResultDetails(await panditApi.getResultDetailsReport({
-          centreNo: centreNo.trim() || undefined,
-          regionNo: regionNo === '' ? undefined : Number(regionNo),
-        }))
+        if (resultSheetCentreScope === 'selected' && !centreNo.trim()) {
+          throw new Error('Select exam centre.')
+        }
+        const report = await panditApi.getResultDetailsReport({
+          centreNo: resultSheetCentreScope === 'selected' ? centreNo.trim() || undefined : undefined,
+        })
+        setResultDetailsSections(splitResultSheetByCentre(
+          { ...report, mode: 'noname' },
+          centres,
+        ) as ResultSheetReport[])
       } else if (reportId === 'report-mark-sheet') {
         setMarkSheet(await panditApi.getMarkSheetReport({
           fromRoll: fromRoll.trim() ? Number(fromRoll) : undefined,
@@ -292,12 +290,13 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
 
   const showCentre = reportId === 'report-attendance'
     || reportId === 'report-name-list'
-    || reportId === 'report-result-sheet'
-    || reportId === 'report-result-details'
     || reportId === 'report-certificate'
     || reportId === 'report-students-passing'
 
-  const showRegion = reportId !== 'report-attendance' && reportId !== 'report-ranks' && reportId !== 'report-mark-sheet'
+  const showRegion = reportId !== 'report-attendance'
+    && reportId !== 'report-ranks'
+    && reportId !== 'report-mark-sheet'
+    && !isPanditResultPrint(reportId)
 
   return (
     <PageFrame
@@ -306,7 +305,11 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
       actions={(
         <Stack direction="row" spacing={1}>
           <Button variant="contained" onClick={() => void onGenerate()} disabled={isLoading}>
-            {isLoading ? 'Generating…' : 'Generate'}
+            {isLoading
+              ? 'Generating…'
+              : isPanditResultPrint(reportId)
+                ? 'Print Preview'
+                : 'Generate'}
           </Button>
           <Button variant="outlined" onClick={() => window.print()} disabled={!header}>
             Print
@@ -317,6 +320,71 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
       <Stack spacing={2}>
         <Card className="no-print">
           <CardContent>
+            {isPanditResultPrint(reportId) ? (
+              <Stack spacing={2}>
+                <Typography variant="body2" color="text.secondary">
+                  {reportId === 'report-result-sheet'
+                    ? 'Summary layout — कुल प्राप्तांक, मौखिक, ऐच्छिक, श्रेणी, परीक्षा फल'
+                    : 'Details layout — papers 1–8, कुल प्राप्तांक, मौखिक, श्रेणी, परीक्षा फल'}
+                </Typography>
+                <Box
+                  component="fieldset"
+                  sx={{
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    borderRadius: 1.5,
+                    px: 2,
+                    pt: 1,
+                    pb: 1.5,
+                    m: 0,
+                  }}
+                >
+                  <Typography component="legend" variant="subtitle2" sx={{ px: 0.5 }}>
+                    Select centre for printing
+                  </Typography>
+                  <Stack spacing={2}>
+                    <RadioGroup
+                      row
+                      value={resultSheetCentreScope}
+                      onChange={(e) => {
+                        const next = e.target.value as 'all' | 'selected'
+                        setResultSheetCentreScope(next)
+                        if (next === 'all') setCentreNo('')
+                      }}
+                    >
+                      <FormControlLabel value="all" control={<Radio size="small" />} label="All Centres" />
+                      <FormControlLabel
+                        value="selected"
+                        control={<Radio size="small" />}
+                        label="For Selected Centre"
+                      />
+                    </RadioGroup>
+                    <CentreSearchField
+                      label="Exam Centre"
+                      centres={panditCentres}
+                      value={centreNo}
+                      disabled={resultSheetCentreScope === 'all'}
+                      helperText={
+                        resultSheetCentreScope === 'all'
+                          ? 'All centres — print starts a new page per centre'
+                          : 'Search by code, name, or city'
+                      }
+                      onChange={setCentreNo}
+                    />
+                    <TextField
+                      size="small"
+                      label="Date of Result"
+                      type="date"
+                      value={resultDate}
+                      onChange={(e) => setResultDate(e.target.value)}
+                      InputLabelProps={{ shrink: true }}
+                      sx={{ maxWidth: 280 }}
+                    />
+                  </Stack>
+                </Box>
+                {error ? <Alert severity="error">{error}</Alert> : null}
+              </Stack>
+            ) : (
             <Stack spacing={2}>
               <Typography variant="body2" color="text.secondary">
                 Session {defaultSessionNo ?? header?.sessionNo ?? '-'}
@@ -330,25 +398,17 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
               >
                 {showRegion ? (
                   <FormControl size="small" fullWidth>
-                    <InputLabel id="pandit-report-region">
-                      {reportId === 'report-result-sheet' ? 'Region *' : 'Region'}
-                    </InputLabel>
+                    <InputLabel id="pandit-report-region">Region</InputLabel>
                     <Select
                       labelId="pandit-report-region"
-                      label={reportId === 'report-result-sheet' ? 'Region *' : 'Region'}
+                      label="Region"
                       value={regionNo}
                       onChange={(e) => {
                         const next = e.target.value as number | ''
                         setRegionNo(next === '' ? '' : Number(next))
-                        if (reportId === 'report-result-sheet') {
-                          setResultSheetCentreNos([])
-                          setResultSheetAllCentres(true)
-                        }
                       }}
                     >
-                      {reportId === 'report-result-sheet'
-                        ? <MenuItem value="" disabled>Select region</MenuItem>
-                        : <MenuItem value="">All regions</MenuItem>}
+                      <MenuItem value="">All regions</MenuItem>
                       {regions.map((region) => (
                         <MenuItem key={region.regionNo} value={region.regionNo}>
                           {region.regionNo}{region.regionName ? ` · ${region.regionName}` : ''}
@@ -388,41 +448,6 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                         helperText="Select one or more centres. Print starts a new page for each centre."
                         onChange={setAttendanceCentreNos}
                       />
-                    ) : reportId === 'report-result-sheet' ? (
-                      <Stack spacing={1}>
-                        <FormControlLabel
-                          control={(
-                            <Checkbox
-                              checked={resultSheetAllCentres}
-                              disabled={regionNo === ''}
-                              onChange={(e) => {
-                                const all = e.target.checked
-                                setResultSheetAllCentres(all)
-                                if (all) setResultSheetCentreNos([])
-                              }}
-                            />
-                          )}
-                          label={`All centres in region${centresForPicker.length ? ` (${centresForPicker.length})` : ''}`}
-                        />
-                        <CentreSearchField
-                          multiple
-                          label="Exam Centres"
-                          centres={centresForPicker}
-                          value={resultSheetCentreNos}
-                          disabled={regionNo === '' || resultSheetAllCentres}
-                          helperText={
-                            regionNo === ''
-                              ? 'Select a region first'
-                              : resultSheetAllCentres
-                                ? 'All centres selected — uncheck to pick specific centres. Print starts a new page per centre.'
-                                : 'Select one or more centres. Print starts a new page per centre.'
-                          }
-                          onChange={(codes) => {
-                            setResultSheetAllCentres(false)
-                            setResultSheetCentreNos(codes)
-                          }}
-                        />
-                      </Stack>
                     ) : reportId === 'report-name-list' ? (
                       nameListScope === 'centre' ? (
                         <CentreSearchField
@@ -443,21 +468,6 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                       />
                     )}
                   </Box>
-                ) : null}
-
-                {reportId === 'report-result-sheet' ? (
-                  <FormControl size="small" fullWidth>
-                    <InputLabel id="pandit-report-mode">Layout</InputLabel>
-                    <Select
-                      labelId="pandit-report-mode"
-                      label="Layout"
-                      value={mode}
-                      onChange={(e) => setMode(e.target.value as 'named' | 'noname')}
-                    >
-                      <MenuItem value="named">With names</MenuItem>
-                      <MenuItem value="noname">Without names</MenuItem>
-                    </Select>
-                  </FormControl>
                 ) : null}
 
                 {reportId === 'report-mark-sheet' ? (
@@ -505,6 +515,7 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
               </Box>
               {error ? <Alert severity="error">{error}</Alert> : null}
             </Stack>
+            )}
           </CardContent>
         </Card>
 
@@ -527,24 +538,65 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
         {resultSheetSections.length > 0 ? (
           <Card>
             <CardContent sx={{ p: { xs: 1, md: 2 } }}>
-              <ResultSheetPrint
+              <PanditResultSheetPrint
                 printId={PRINT_ID}
-                examTitleMr="राष्ट्रभाषा पंडित परीक्षा"
+                variant="summary"
+                centres={centres}
                 sections={resultSheetSections.map((section) => {
-                  const code = (section.header.centreNo ?? '').trim()
-                  const centreName = section.header.centreName
-                    ?? centres.find((centre) => (centre.centreNo ?? '').trim() === code)?.centreName
-                    ?? null
+                  const code = (section.header.centreNo ?? section.rows[0]?.examCentre ?? '').trim()
                   return {
-                    header: { ...section.header, centreName },
-                    mode: section.mode,
+                    header: {
+                      ...section.header,
+                      centreNo: code || section.header.centreNo,
+                      centreName: section.header.centreName,
+                      resultDate: resultDate.trim() || section.header.resultDate,
+                    },
                     rows: section.rows.map((row) => ({
                       rollNo: row.rollNo,
-                      name: row.name,
-                      optionalSubject: row.flgPortion ?? null,
+                      totMarks: row.totMarks,
+                      oralMarks: row.oralMarks,
+                      optionalSubject: null,
+                      grade: row.grade,
+                      result: row.result,
+                      specialRank: row.specialRank,
+                    })),
+                  }
+                })}
+              />
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {resultDetailsSections.length > 0 ? (
+          <Card>
+            <CardContent sx={{ p: { xs: 1, md: 2 } }}>
+              <PanditResultSheetPrint
+                printId={PRINT_ID}
+                variant="details"
+                centres={centres}
+                sections={resultDetailsSections.map((section) => {
+                  const code = (section.header.centreNo ?? section.rows[0]?.examCentre ?? '').trim()
+                  return {
+                    header: {
+                      ...section.header,
+                      centreNo: code || section.header.centreNo,
+                      centreName: section.header.centreName,
+                      resultDate: resultDate.trim() || section.header.resultDate,
+                    },
+                    rows: section.rows.map((row) => ({
+                      rollNo: row.rollNo,
+                      marks1: row.marks1,
+                      marks2: row.marks2,
+                      marks3: row.marks3,
+                      marks4: row.marks4,
+                      marks5: row.marks5,
+                      marks6: row.marks6,
+                      marks7: row.marks7,
+                      marks8: row.marks8,
                       totMarks: row.totMarks,
                       oralMarks: row.oralMarks,
                       grade: row.grade,
+                      result: row.result,
                       specialRank: row.specialRank,
                     })),
                   }
@@ -597,7 +649,12 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
           </Card>
         ) : null}
 
-        {header && attendanceSections.length === 0 && resultSheetSections.length === 0 && !centreWiseStudents && !nameList ? (
+        {header
+          && attendanceSections.length === 0
+          && resultSheetSections.length === 0
+          && resultDetailsSections.length === 0
+          && !centreWiseStudents
+          && !nameList ? (
           <Card>
             <CardContent>
               <ReportPrintChrome
@@ -609,55 +666,6 @@ export const PanditReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                   </Typography>
                 ) : undefined}
               >
-                {resultDetails ? (
-                  <Table size="small" className="report-print-table">
-                    <TableHead>
-                      <TableRow>
-                        <TableCell>Roll</TableCell>
-                        <TableCell>Name</TableCell>
-                        <TableCell>M1</TableCell>
-                        <TableCell>M2</TableCell>
-                        <TableCell>M3</TableCell>
-                        <TableCell>M4</TableCell>
-                        <TableCell>M5</TableCell>
-                        <TableCell>M6</TableCell>
-                        <TableCell>M7</TableCell>
-                        <TableCell>M8</TableCell>
-                        <TableCell>Oral</TableCell>
-                        <TableCell>K1</TableCell>
-                        <TableCell>K2</TableCell>
-                        <TableCell>Conc</TableCell>
-                        <TableCell>UND</TableCell>
-                        <TableCell>Both</TableCell>
-                        <TableCell>Result</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {resultDetails.rows.map((r, i) => (
-                        <TableRow key={i}>
-                          <TableCell>{r.rollNo ?? '-'}</TableCell>
-                          <TableCell className="marathi-cell">{r.name ?? '-'}</TableCell>
-                          <TableCell>{r.marks1 ?? '-'}</TableCell>
-                          <TableCell>{r.marks2 ?? '-'}</TableCell>
-                          <TableCell>{r.marks3 ?? '-'}</TableCell>
-                          <TableCell>{r.marks4 ?? '-'}</TableCell>
-                          <TableCell>{r.marks5 ?? '-'}</TableCell>
-                          <TableCell>{r.marks6 ?? '-'}</TableCell>
-                          <TableCell>{r.marks7 ?? '-'}</TableCell>
-                          <TableCell>{r.marks8 ?? '-'}</TableCell>
-                          <TableCell>{r.oralMarks ?? '-'}</TableCell>
-                          <TableCell>{r.khand1TotMarks ?? '-'}</TableCell>
-                          <TableCell>{r.khand2TotMarks ?? '-'}</TableCell>
-                          <TableCell>{r.concessionFlag ?? '-'}</TableCell>
-                          <TableCell>{r.undFlag ?? '-'}</TableCell>
-                          <TableCell>{r.bothKhandFlag ?? '-'}</TableCell>
-                          <TableCell>{r.result ?? '-'}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : null}
-
                 {markSheet ? (
                   <Table size="small" className="report-print-table">
                     <TableHead>

@@ -66,12 +66,12 @@ namespace mrsexam_backend.Services
             return v == "O" ? "O" : "N";
         }
 
-        private static bool HasSlot(short? roll, short? session) =>
+        private static bool HasSlot(int? roll, int? session) =>
             roll is > 0 && session is > 0;
 
-        private static List<short> CollectFilledSessions(params (short? Session, bool Filled)[] slots)
+        private static List<int> CollectFilledSessions(params (int? Session, bool Filled)[] slots)
         {
-            var list = new List<short>();
+            var list = new List<int>();
             foreach (var (session, filled) in slots)
             {
                 if (filled && session is > 0)
@@ -80,14 +80,14 @@ namespace mrsexam_backend.Services
             return list;
         }
 
-        private static bool HasAnyDifference(IReadOnlyList<short> sessions)
+        private static bool HasAnyDifference(IReadOnlyList<int> sessions)
         {
             if (sessions.Count < 2) return false;
             var first = sessions[0];
             return sessions.Any(s => s != first);
         }
 
-        private static int CountDifferences(IReadOnlyList<short> sessions)
+        private static int CountDifferences(IReadOnlyList<int> sessions)
         {
             if (sessions.Count < 2) return 0;
             var first = sessions[0];

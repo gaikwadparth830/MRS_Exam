@@ -32,11 +32,17 @@ import {
   type RegisterReport,
   type ResultSheetReport,
 } from '../../api/balbodhini/client'
-import { CentersService, RegionsService, type Center, type Region } from '../../api/generatedClient'
+import { CentersService, DistrictsService, RegionsService, type Center, type District, type Region } from '../../api/generatedClient'
 import { CentreSearchField } from '../../components/CentreSearchField'
 import { BalbodhiniRegisterPrint } from '../../components/reports/BalbodhiniRegisterPrint'
 import { CentreWiseStudentsPrint } from '../../components/reports/CentreWiseStudentsPrint'
 import { NameListPrint } from '../../components/reports/NameListPrint'
+import {
+  formatResultSheetSessionText,
+  ResultSheetFilters,
+  type ResultSheetCentreScope,
+  type ResultSheetRegionScope,
+} from '../../components/reports/ResultSheetFilters'
 import { ResultSheetPrint } from '../../components/reports/ResultSheetPrint'
 import { PageFrame } from '../../layout/PageFrame'
 import { marathiNameFieldSx } from '../../utils/marathiTransliterate'
@@ -89,9 +95,15 @@ const toList = <T,>(payload: unknown): T[] => (Array.isArray(payload) ? payload 
 export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => {
   const meta = titles[reportId]
   const [centres, setCentres] = useState<Center[]>([])
+  const [districts, setDistricts] = useState<District[]>([])
   const [regions, setRegions] = useState<Region[]>([])
   const [centreNo, setCentreNo] = useState('')
   const [regionNo, setRegionNo] = useState<number | ''>('')
+  const [regionScope, setRegionScope] = useState<ResultSheetRegionScope>('selected')
+  const [centreScope, setCentreScope] = useState<ResultSheetCentreScope>('all')
+  const [resultDate, setResultDate] = useState('')
+  const [sessionMonth, setSessionMonth] = useState<string | null>(null)
+  const [sessionYear, setSessionYear] = useState<string | null>(null)
   const [mode, setMode] = useState<'named' | 'noname'>('named')
   const [fromRoll, setFromRoll] = useState('')
   const [toRoll, setToRoll] = useState('')
@@ -110,16 +122,29 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
     let mounted = true
     const load = async () => {
       try {
-        const [centrePayload, regionPayload] = await Promise.all([
+        const [centrePayload, districtPayload, regionPayload, session] = await Promise.all([
           CentersService.getApiCenters(),
+          DistrictsService.getApiDistricts(),
           RegionsService.getApiRegions(),
+          balbodhiniApi.getCurrentSession(),
         ])
         if (!mounted) return
         setCentres(toList<Center>(centrePayload))
+        setDistricts(toList<District>(districtPayload))
         setRegions(toList<Region>(regionPayload))
+        setSessionMonth(session?.month ?? null)
+        const sessionText = session?.sessionNo != null ? String(session.sessionNo) : ''
+        setSessionYear(sessionText.length >= 4 ? sessionText.slice(0, 4) : sessionText || null)
+        if (session?.resultDate) {
+          const parsed = new Date(session.resultDate)
+          if (!Number.isNaN(parsed.getTime())) {
+            setResultDate(parsed.toISOString().slice(0, 10))
+          }
+        }
       } catch {
         if (mounted) {
           setCentres([])
+          setDistricts([])
           setRegions([])
         }
       }
@@ -167,10 +192,12 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
         }
         setAttendance(null); setResultSheet(null); setCertificates(null); setRegister(null); setCentreWiseStudents(null)
       } else if (reportId === 'report-result-sheet') {
+        if (regionScope === 'selected' && regionNo === '') throw new Error('Select region.')
+        if (centreScope === 'selected' && !centreNo.trim()) throw new Error('Select exam centre.')
         setResultSheet(await balbodhiniApi.getResultSheetReport({
           mode,
-          centreNo: centreNo.trim() || undefined,
-          regionNo: regionNo === '' ? undefined : Number(regionNo),
+          centreNo: centreScope === 'selected' ? centreNo.trim() || undefined : undefined,
+          regionNo: regionScope === 'selected' && regionNo !== '' ? Number(regionNo) : undefined,
         }))
         setAttendance(null); setNameList(null); setCertificates(null); setRegister(null); setCentreWiseStudents(null)
       } else if (reportId === 'report-certificate') {
@@ -208,7 +235,11 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
       actions={(
         <Stack direction="row" spacing={1}>
           <Button variant="contained" onClick={() => void onGenerate()} disabled={isLoading}>
-            {isLoading ? 'Generating…' : 'Generate'}
+            {isLoading
+              ? 'Generating…'
+              : reportId === 'report-result-sheet'
+                ? 'Print Preview'
+                : 'Generate'}
           </Button>
           <Button variant="outlined" onClick={onPrint} disabled={!header}>
             Print
@@ -219,6 +250,32 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
       <Stack spacing={2}>
         <Card className="no-print">
           <CardContent>
+            {reportId === 'report-result-sheet' ? (
+              <ResultSheetFilters
+                examLabel="बालबोधिनी"
+                sessionText={formatResultSheetSessionText(
+                  sessionMonth ?? header?.month,
+                  sessionYear ?? header?.year,
+                  defaultSessionNo ?? header?.sessionNo,
+                )}
+                regions={regions}
+                centres={centres}
+                districts={districts}
+                regionScope={regionScope}
+                regionNo={regionNo}
+                onRegionScopeChange={setRegionScope}
+                onRegionNoChange={setRegionNo}
+                centreScope={centreScope}
+                centreNo={centreNo}
+                onCentreScopeChange={setCentreScope}
+                onCentreNoChange={setCentreNo}
+                resultDate={resultDate}
+                onResultDateChange={setResultDate}
+                mode={mode}
+                onModeChange={setMode}
+                error={error}
+              />
+            ) : (
             <Stack spacing={2}>
               <Typography variant="body2" color="text.secondary">
                 Session {defaultSessionNo ?? header?.sessionNo ?? '-'}
@@ -253,22 +310,19 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
                 ) : null}
 
                 {(reportId === 'report-attendance'
-                  || reportId === 'report-result-sheet'
                   || (reportId === 'report-name-list' && nameListScope === 'centre')) ? (
                   <Box sx={{ gridColumn: { xs: '1 / -1', md: 'span 2' }, minWidth: 0 }}>
                     <CentreSearchField
-                      label={reportId === 'report-attendance' || reportId === 'report-name-list' ? 'Exam Centre *' : 'Exam Centre'}
+                      label="Exam Centre *"
                       centres={centres}
                       value={centreNo}
-                      allowEmpty={reportId === 'report-result-sheet'}
                       helperText="Search by code, name, or city"
                       onChange={setCentreNo}
                     />
                   </Box>
                 ) : null}
 
-                {(reportId === 'report-result-sheet'
-                  || reportId === 'report-certificate'
+                {(reportId === 'report-certificate'
                   || reportId === 'report-register'
                   || reportId === 'report-centre-wise-students') ? (
                   <FormControl size="small" fullWidth>
@@ -290,21 +344,6 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
                           {region.regionNo}{region.regionName ? ` · ${region.regionName}` : ''}
                         </MenuItem>
                       ))}
-                    </Select>
-                  </FormControl>
-                ) : null}
-
-                {reportId === 'report-result-sheet' ? (
-                  <FormControl size="small" fullWidth>
-                    <InputLabel id="report-mode-label">Layout</InputLabel>
-                    <Select
-                      labelId="report-mode-label"
-                      label="Layout"
-                      value={mode}
-                      onChange={(e) => setMode(e.target.value as 'named' | 'noname')}
-                    >
-                      <MenuItem value="named">With names</MenuItem>
-                      <MenuItem value="noname">Without names</MenuItem>
                     </Select>
                   </FormControl>
                 ) : null}
@@ -331,6 +370,7 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
 
               {error ? <Alert severity="error">{error}</Alert> : null}
             </Stack>
+            )}
           </CardContent>
         </Card>
 
@@ -381,13 +421,18 @@ export const BalbodhiniReportsPage = ({ reportId, defaultSessionNo }: Props) => 
                 examTitleMr="राष्ट्रभाषा - बालबोधिनी परीक्षा"
                 variant="simple"
                 maxMarksLabel="१००"
+                centres={centres}
                 sections={splitResultSheetByCentre(resultSheet, centres).map((section) => {
                   const code = (section.header.centreNo ?? '').trim()
                   const centreName = section.header.centreName
                     ?? centres.find((c) => (c.centreNo ?? '').trim() === code)?.centreName
                     ?? null
                   return {
-                    header: { ...section.header, centreName },
+                    header: {
+                      ...section.header,
+                      centreName,
+                      resultDate: resultDate.trim() || section.header.resultDate,
+                    },
                     mode: section.mode,
                     rows: section.rows.map((row) => ({
                       rollNo: row.rollNo,

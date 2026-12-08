@@ -74,6 +74,7 @@ builder.Services.AddScoped<CentreUnicodeMigrationService>();
 builder.Services.AddScoped<GradeUnicodeMigrationService>();
 builder.Services.AddScoped<SessionUnicodeMigrationService>();
 builder.Services.AddScoped<PrabodhFormUnicodeMigrationService>();
+builder.Services.AddScoped<PanditFormUnicodeMigrationService>();
 
 builder.Services.AddCors(options =>
 {
@@ -91,6 +92,29 @@ builder.Services.AddDbContext<MrsexamContext>(options =>
         sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
 var app = builder.Build();
+
+// One-time CLI: dotnet run -- --apply-pandit-unicode
+if (args.Any(a => string.Equals(a, "--apply-pandit-unicode", StringComparison.OrdinalIgnoreCase)))
+{
+    using var scope = app.Services.CreateScope();
+    var migration = scope.ServiceProvider.GetRequiredService<PanditFormUnicodeMigrationService>();
+    var preview = await migration.PreviewAsync(CancellationToken.None);
+    Console.WriteLine(
+        $"FORM_PANDIT unicode preview: total={preview.TotalRows}, convertible={preview.ConvertibleCount}, unchanged={preview.UnchangedCount}");
+    foreach (var sample in preview.Items.Take(5))
+    {
+        Console.WriteLine(
+            $"  sample roll={sample.RollNo} session={sample.SessionNo} name: [{sample.OriginalName}] -> [{sample.ConvertedName}] formCentre: [{sample.OriginalFormCentre}] -> [{sample.ConvertedFormCentre}] examCentre: [{sample.OriginalExamCentre}] -> [{sample.ConvertedExamCentre}]");
+    }
+
+    var result = await migration.ApplyAsync(CancellationToken.None);
+    Console.WriteLine(
+        $"FORM_PANDIT unicode apply: rows={result.RowsUpdated}, names={result.NamesUpdated}, formCentres={result.FormCentresUpdated}, examCentres={result.ExamCentresUpdated}, addresses={result.AddressesUpdated}, results={result.ResultsUpdated}");
+    foreach (var err in result.Errors)
+        Console.WriteLine($"  error: {err}");
+
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

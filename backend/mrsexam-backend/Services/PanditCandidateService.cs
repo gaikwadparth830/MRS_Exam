@@ -447,7 +447,7 @@ namespace mrsexam_backend.Services
             OptionalMark(request.OptMarks, "Opt marks");
         }
 
-        private static void RequireSlot(short? roll, short? sess, string? marks, string label, short currentSession)
+        private static void RequireSlot(int? roll, int? sess, string? marks, string label, short currentSession)
         {
             if (roll is null or <= 0 || sess is null or <= 0)
                 throw new InvalidOperationException($"{label} roll and session are required.");

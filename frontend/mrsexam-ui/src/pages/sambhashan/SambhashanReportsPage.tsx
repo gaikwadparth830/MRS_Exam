@@ -32,10 +32,16 @@ import {
   type RegisterReport,
   type ResultSheetReport,
 } from '../../api/sambhashan/client'
-import { CentersService, RegionsService, type Center, type Region } from '../../api/generatedClient'
+import { CentersService, DistrictsService, RegionsService, type Center, type District, type Region } from '../../api/generatedClient'
 import { CentreSearchField } from '../../components/CentreSearchField'
 import { CentreWiseStudentsPrint } from '../../components/reports/CentreWiseStudentsPrint'
 import { NameListPrint } from '../../components/reports/NameListPrint'
+import {
+  formatResultSheetSessionText,
+  ResultSheetFilters,
+  type ResultSheetCentreScope,
+  type ResultSheetRegionScope,
+} from '../../components/reports/ResultSheetFilters'
 import { ResultSheetPrint } from '../../components/reports/ResultSheetPrint'
 import { PageFrame } from '../../layout/PageFrame'
 import { splitNameListByCentre } from '../../utils/splitNameListByCentre'
@@ -88,9 +94,15 @@ const toList = <T,>(payload: unknown): T[] => (Array.isArray(payload) ? payload 
 export const SambhashanReportsPage = ({ reportId, defaultSessionNo }: Props) => {
   const meta = titles[reportId]
   const [centres, setCentres] = useState<Center[]>([])
+  const [districts, setDistricts] = useState<District[]>([])
   const [regions, setRegions] = useState<Region[]>([])
   const [centreNo, setCentreNo] = useState('')
   const [regionNo, setRegionNo] = useState<number | ''>('')
+  const [regionScope, setRegionScope] = useState<ResultSheetRegionScope>('selected')
+  const [centreScope, setCentreScope] = useState<ResultSheetCentreScope>('all')
+  const [resultDate, setResultDate] = useState('')
+  const [sessionMonth, setSessionMonth] = useState<string | null>(null)
+  const [sessionYear, setSessionYear] = useState<string | null>(null)
   const [mode, setMode] = useState<'named' | 'noname'>('named')
   const [fromRoll, setFromRoll] = useState('')
   const [toRoll, setToRoll] = useState('')
@@ -109,16 +121,29 @@ export const SambhashanReportsPage = ({ reportId, defaultSessionNo }: Props) => 
     let mounted = true
     const load = async () => {
       try {
-        const [centrePayload, regionPayload] = await Promise.all([
+        const [centrePayload, districtPayload, regionPayload, session] = await Promise.all([
           CentersService.getApiCenters(),
+          DistrictsService.getApiDistricts(),
           RegionsService.getApiRegions(),
+          sambhashanApi.getCurrentSession(),
         ])
         if (!mounted) return
         setCentres(toList<Center>(centrePayload))
+        setDistricts(toList<District>(districtPayload))
         setRegions(toList<Region>(regionPayload))
+        setSessionMonth(session?.month ?? null)
+        const sessionText = session?.sessionNo != null ? String(session.sessionNo) : ''
+        setSessionYear(sessionText.length >= 4 ? sessionText.slice(0, 4) : sessionText || null)
+        if (session?.resultDate) {
+          const parsed = new Date(session.resultDate)
+          if (!Number.isNaN(parsed.getTime())) {
+            setResultDate(parsed.toISOString().slice(0, 10))
+          }
+        }
       } catch {
         if (mounted) {
           setCentres([])
+          setDistricts([])
           setRegions([])
         }
       }
@@ -166,10 +191,12 @@ export const SambhashanReportsPage = ({ reportId, defaultSessionNo }: Props) => 
         }
         setAttendance(null); setResultSheet(null); setCertificates(null); setRegister(null); setCentreWiseStudents(null)
       } else if (reportId === 'report-result-sheet') {
+        if (regionScope === 'selected' && regionNo === '') throw new Error('Select region.')
+        if (centreScope === 'selected' && !centreNo.trim()) throw new Error('Select exam centre.')
         setResultSheet(await sambhashanApi.getResultSheetReport({
           mode,
-          centreNo: centreNo.trim() || undefined,
-          regionNo: regionNo === '' ? undefined : Number(regionNo),
+          centreNo: centreScope === 'selected' ? centreNo.trim() || undefined : undefined,
+          regionNo: regionScope === 'selected' && regionNo !== '' ? Number(regionNo) : undefined,
         }))
         setAttendance(null); setNameList(null); setCertificates(null); setRegister(null); setCentreWiseStudents(null)
       } else if (reportId === 'report-certificate') {
@@ -207,7 +234,11 @@ export const SambhashanReportsPage = ({ reportId, defaultSessionNo }: Props) => 
       actions={(
         <Stack direction="row" spacing={1}>
           <Button variant="contained" onClick={() => void onGenerate()} disabled={isLoading}>
-            {isLoading ? 'Generating…' : 'Generate'}
+            {isLoading
+              ? 'Generating…'
+              : reportId === 'report-result-sheet'
+                ? 'Print Preview'
+                : 'Generate'}
           </Button>
           <Button variant="outlined" onClick={onPrint} disabled={!header}>
             Print
@@ -218,118 +249,127 @@ export const SambhashanReportsPage = ({ reportId, defaultSessionNo }: Props) => 
       <Stack spacing={2}>
         <Card className="no-print">
           <CardContent>
-            <Stack spacing={2}>
-              <Typography variant="body2" color="text.secondary">
-                Session {defaultSessionNo ?? header?.sessionNo ?? '-'}
-                {header?.month ? ` · ${header.month}` : ''}
-                {header?.year ? ` · ${header.year}` : ''}
-              </Typography>
+            {reportId === 'report-result-sheet' ? (
+              <ResultSheetFilters
+                examLabel="संभाषण"
+                sessionText={formatResultSheetSessionText(
+                  sessionMonth ?? header?.month,
+                  sessionYear ?? header?.year,
+                  defaultSessionNo ?? header?.sessionNo,
+                )}
+                regions={regions}
+                centres={centres}
+                districts={districts}
+                regionScope={regionScope}
+                regionNo={regionNo}
+                onRegionScopeChange={setRegionScope}
+                onRegionNoChange={setRegionNo}
+                centreScope={centreScope}
+                centreNo={centreNo}
+                onCentreScopeChange={setCentreScope}
+                onCentreNoChange={setCentreNo}
+                resultDate={resultDate}
+                onResultDateChange={setResultDate}
+                mode={mode}
+                onModeChange={setMode}
+                error={error}
+              />
+            ) : (
+              <Stack spacing={2}>
+                <Typography variant="body2" color="text.secondary">
+                  Session {defaultSessionNo ?? header?.sessionNo ?? '-'}
+                  {header?.month ? ` · ${header.month}` : ''}
+                  {header?.year ? ` · ${header.year}` : ''}
+                </Typography>
 
-              <Box
-                sx={{
-                  display: 'grid',
-                  gap: 2,
-                  gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
-                }}
-              >
-                {reportId === 'report-name-list' ? (
-                  <FormControl component="fieldset" sx={{ gridColumn: { xs: '1 / -1', md: 'span 3' } }}>
-                    <FormLabel component="legend">Name list scope</FormLabel>
-                    <RadioGroup
-                      row
-                      value={nameListScope}
-                      onChange={(e) => {
-                        const next = e.target.value as 'all' | 'centre'
-                        setNameListScope(next)
-                        setNameList(null)
-                        if (next === 'all') setCentreNo('')
-                      }}
-                    >
-                      <FormControlLabel value="all" control={<Radio size="small" />} label="All" />
-                      <FormControlLabel value="centre" control={<Radio size="small" />} label="Centre-wise" />
-                    </RadioGroup>
-                  </FormControl>
-                ) : null}
+                <Box
+                  sx={{
+                    display: 'grid',
+                    gap: 2,
+                    gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
+                  }}
+                >
+                  {reportId === 'report-name-list' ? (
+                    <FormControl component="fieldset" sx={{ gridColumn: { xs: '1 / -1', md: 'span 3' } }}>
+                      <FormLabel component="legend">Name list scope</FormLabel>
+                      <RadioGroup
+                        row
+                        value={nameListScope}
+                        onChange={(e) => {
+                          const next = e.target.value as 'all' | 'centre'
+                          setNameListScope(next)
+                          setNameList(null)
+                          if (next === 'all') setCentreNo('')
+                        }}
+                      >
+                        <FormControlLabel value="all" control={<Radio size="small" />} label="All" />
+                        <FormControlLabel value="centre" control={<Radio size="small" />} label="Centre-wise" />
+                      </RadioGroup>
+                    </FormControl>
+                  ) : null}
 
-                {(reportId === 'report-attendance'
-                  || reportId === 'report-result-sheet'
-                  || (reportId === 'report-name-list' && nameListScope === 'centre')) ? (
-                  <Box sx={{ gridColumn: { xs: '1 / -1', md: 'span 2' }, minWidth: 0 }}>
-                    <CentreSearchField
-                      label={reportId === 'report-attendance' || reportId === 'report-name-list' ? 'Exam Centre *' : 'Exam Centre'}
-                      centres={centres}
-                      value={centreNo}
-                      allowEmpty={reportId === 'report-result-sheet'}
-                      helperText="Search by code, name, or city"
-                      onChange={setCentreNo}
-                    />
-                  </Box>
-                ) : null}
+                  {(reportId === 'report-attendance'
+                    || (reportId === 'report-name-list' && nameListScope === 'centre')) ? (
+                    <Box sx={{ gridColumn: { xs: '1 / -1', md: 'span 2' }, minWidth: 0 }}>
+                      <CentreSearchField
+                        label="Exam Centre *"
+                        centres={centres}
+                        value={centreNo}
+                        helperText="Search by code, name, or city"
+                        onChange={setCentreNo}
+                      />
+                    </Box>
+                  ) : null}
 
-                {(reportId === 'report-result-sheet'
-                  || reportId === 'report-certificate'
-                  || reportId === 'report-register'
-                  || reportId === 'report-centre-wise-students') ? (
-                  <FormControl size="small" fullWidth>
-                    <InputLabel id="report-region-label">
-                      {reportId === 'report-certificate' ? 'Region *' : 'Region'}
-                    </InputLabel>
-                    <Select
-                      labelId="report-region-label"
-                      label={reportId === 'report-certificate' ? 'Region *' : 'Region'}
-                      value={regionNo}
-                      onChange={(e) => {
-                        const next = e.target.value as number | ''
-                        setRegionNo(next === '' ? '' : Number(next))
-                      }}
-                    >
-                      {reportId !== 'report-certificate' ? <MenuItem value="">All regions</MenuItem> : null}
-                      {regions.map((region) => (
-                        <MenuItem key={region.regionNo} value={region.regionNo}>
-                          {region.regionNo}{region.regionName ? ` · ${region.regionName}` : ''}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                ) : null}
+                  {(reportId === 'report-certificate'
+                    || reportId === 'report-register'
+                    || reportId === 'report-centre-wise-students') ? (
+                    <FormControl size="small" fullWidth>
+                      <InputLabel id="report-region-label">
+                        {reportId === 'report-certificate' ? 'Region *' : 'Region'}
+                      </InputLabel>
+                      <Select
+                        labelId="report-region-label"
+                        label={reportId === 'report-certificate' ? 'Region *' : 'Region'}
+                        value={regionNo}
+                        onChange={(e) => {
+                          const next = e.target.value as number | ''
+                          setRegionNo(next === '' ? '' : Number(next))
+                        }}
+                      >
+                        {reportId !== 'report-certificate' ? <MenuItem value="">All regions</MenuItem> : null}
+                        {regions.map((region) => (
+                          <MenuItem key={region.regionNo} value={region.regionNo}>
+                            {region.regionNo}{region.regionName ? ` · ${region.regionName}` : ''}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                  ) : null}
 
-                {reportId === 'report-result-sheet' ? (
-                  <FormControl size="small" fullWidth>
-                    <InputLabel id="report-mode-label">Layout</InputLabel>
-                    <Select
-                      labelId="report-mode-label"
-                      label="Layout"
-                      value={mode}
-                      onChange={(e) => setMode(e.target.value as 'named' | 'noname')}
-                    >
-                      <MenuItem value="named">With names</MenuItem>
-                      <MenuItem value="noname">Without names</MenuItem>
-                    </Select>
-                  </FormControl>
-                ) : null}
+                  {reportId === 'report-certificate' ? (
+                    <>
+                      <TextField
+                        size="small"
+                        label="From Roll"
+                        type="number"
+                        value={fromRoll}
+                        onChange={(e) => setFromRoll(e.target.value)}
+                      />
+                      <TextField
+                        size="small"
+                        label="To Roll"
+                        type="number"
+                        value={toRoll}
+                        onChange={(e) => setToRoll(e.target.value)}
+                      />
+                    </>
+                  ) : null}
+                </Box>
 
-                {reportId === 'report-certificate' ? (
-                  <>
-                    <TextField
-                      size="small"
-                      label="From Roll"
-                      type="number"
-                      value={fromRoll}
-                      onChange={(e) => setFromRoll(e.target.value)}
-                    />
-                    <TextField
-                      size="small"
-                      label="To Roll"
-                      type="number"
-                      value={toRoll}
-                      onChange={(e) => setToRoll(e.target.value)}
-                    />
-                  </>
-                ) : null}
-              </Box>
-
-              {error ? <Alert severity="error">{error}</Alert> : null}
-            </Stack>
+                {error ? <Alert severity="error">{error}</Alert> : null}
+              </Stack>
+            )}
           </CardContent>
         </Card>
 
@@ -380,13 +420,18 @@ export const SambhashanReportsPage = ({ reportId, defaultSessionNo }: Props) => 
                 examTitleMr="राष्ट्रभाषा - संभाषण योग्यता परीक्षा"
                 variant="simple"
                 maxMarksLabel="१००"
+                centres={centres}
                 sections={splitResultSheetByCentre(resultSheet, centres).map((section) => {
                   const code = (section.header.centreNo ?? '').trim()
                   const centreName = section.header.centreName
                     ?? centres.find((c) => (c.centreNo ?? '').trim() === code)?.centreName
                     ?? null
                   return {
-                    header: { ...section.header, centreName },
+                    header: {
+                      ...section.header,
+                      centreName,
+                      resultDate: resultDate.trim() || section.header.resultDate,
+                    },
                     mode: section.mode,
                     rows: section.rows.map((row) => ({
                       rollNo: row.rollNo,

@@ -88,21 +88,22 @@ namespace mrsexam_backend.Models
         [MaxLength(3)]
         public string? Marks6 { get; set; }
 
+        // SQL Server columns are int (not smallint) for papers 7–8.
         [Column("ROLL_NO_7")]
-        public short? RollNo7 { get; set; }
+        public int? RollNo7 { get; set; }
 
         [Column("SESSION_NO_7")]
-        public short? SessionNo7 { get; set; }
+        public int? SessionNo7 { get; set; }
 
         [Column("MARKS7")]
         [MaxLength(3)]
         public string? Marks7 { get; set; }
 
         [Column("ROLL_NO_8")]
-        public short? RollNo8 { get; set; }
+        public int? RollNo8 { get; set; }
 
         [Column("SESSION_NO_8")]
-        public short? SessionNo8 { get; set; }
+        public int? SessionNo8 { get; set; }
 
         [Column("MARKS8")]
         [MaxLength(3)]

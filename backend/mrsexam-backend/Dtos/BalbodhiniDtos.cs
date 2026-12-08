@@ -504,11 +504,11 @@ namespace mrsexam_backend.Dtos
         public short? RollNo6 { get; set; }
         public short? SessionNo6 { get; set; }
         public string? Marks6 { get; set; }
-        public short? RollNo7 { get; set; }
-        public short? SessionNo7 { get; set; }
+        public int? RollNo7 { get; set; }
+        public int? SessionNo7 { get; set; }
         public string? Marks7 { get; set; }
-        public short? RollNo8 { get; set; }
-        public short? SessionNo8 { get; set; }
+        public int? RollNo8 { get; set; }
+        public int? SessionNo8 { get; set; }
         public string? Marks8 { get; set; }
         public short? OralRollNo { get; set; }
         public short? OralSessionNo { get; set; }

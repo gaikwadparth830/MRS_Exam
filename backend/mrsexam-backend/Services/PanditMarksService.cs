@@ -191,14 +191,14 @@ namespace mrsexam_backend.Services
             return int.TryParse(mark.Trim(), out var v) ? v : 0;
         }
 
-        private static short? GetPaperSession(FormPandit e, int paper) => paper switch
+        private static int? GetPaperSession(FormPandit e, int paper) => paper switch
         {
             1 => e.SessionNo1, 2 => e.SessionNo2, 3 => e.SessionNo3, 4 => e.SessionNo4,
             5 => e.SessionNo5, 6 => e.SessionNo6, 7 => e.SessionNo7, 8 => e.SessionNo8,
             _ => null
         };
 
-        private static short? GetPaperRoll(FormPandit e, int paper) => paper switch
+        private static int? GetPaperRoll(FormPandit e, int paper) => paper switch
         {
             1 => e.RollNo1, 2 => e.RollNo2, 3 => e.RollNo3, 4 => e.RollNo4,
             5 => e.RollNo5, 6 => e.RollNo6, 7 => e.RollNo7, 8 => e.RollNo8,

@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   CardContent,
-  Checkbox,
   FormControl,
   FormControlLabel,
   FormLabel,
@@ -40,10 +39,15 @@ import { AttendanceSheetPrint } from '../../components/reports/AttendanceSheetPr
 import { CentreWiseStudentsPrint } from '../../components/reports/CentreWiseStudentsPrint'
 import { NameListPrint } from '../../components/reports/NameListPrint'
 import { ReportPrintChrome } from '../../components/reports/ReportPrintChrome'
+import {
+  formatResultSheetSessionText,
+  ResultSheetFilters,
+  type ResultSheetCentreScope,
+  type ResultSheetRegionScope,
+} from '../../components/reports/ResultSheetFilters'
 import { ResultSheetPrint } from '../../components/reports/ResultSheetPrint'
 import { PageFrame } from '../../layout/PageFrame'
 import type { NavItemId } from '../../layout/navConfig'
-import { filterCentresByRegion } from '../../utils/filterCentresByRegion'
 import { splitNameListByCentre } from '../../utils/splitNameListByCentre'
 import { splitResultSheetByCentre } from '../../utils/splitResultSheetByCentre'
 
@@ -92,13 +96,16 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
   const [regions, setRegions] = useState<Region[]>([])
   const [centreNo, setCentreNo] = useState('')
   const [attendanceCentreNos, setAttendanceCentreNos] = useState<string[]>([])
-  const [resultSheetCentreNos, setResultSheetCentreNos] = useState<string[]>([])
-  const [resultSheetAllCentres, setResultSheetAllCentres] = useState(true)
   const [regionNo, setRegionNo] = useState<number | ''>('')
+  const [regionScope, setRegionScope] = useState<ResultSheetRegionScope>('selected')
+  const [centreScope, setCentreScope] = useState<ResultSheetCentreScope>('all')
   const [mode, setMode] = useState<'named' | 'noname'>('named')
   const [fromRoll, setFromRoll] = useState('')
   const [toRoll, setToRoll] = useState('')
   const [nameListScope, setNameListScope] = useState<'all' | 'centre'>('all')
+  const [sessionMonth, setSessionMonth] = useState<string | null>(null)
+  const [sessionYear, setSessionYear] = useState<string | null>(null)
+  const [resultDate, setResultDate] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
@@ -113,36 +120,41 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
   const [centreWiseStudents, setCentreWiseStudents] = useState<CentreWiseStudentsReport | null>(null)
 
   useEffect(() => {
-    void Promise.all([
-      CentersService.getApiCenters(),
-      DistrictsService.getApiDistricts(),
-      RegionsService.getApiRegions(),
-    ])
-      .then(([c, d, r]) => {
-        setCentres(toList<Center>(c))
-        setDistricts(toList<District>(d))
-        setRegions(toList<Region>(r))
-      })
-      .catch(() => {
-        setCentres([])
-        setDistricts([])
-        setRegions([])
-      })
+    let mounted = true
+    const load = async () => {
+      try {
+        const [centrePayload, districtPayload, regionPayload, session] = await Promise.all([
+          CentersService.getApiCenters(),
+          DistrictsService.getApiDistricts(),
+          RegionsService.getApiRegions(),
+          praveenApi.getCurrentSession(),
+        ])
+        if (!mounted) return
+        setCentres(toList<Center>(centrePayload))
+        setDistricts(toList<District>(districtPayload))
+        setRegions(toList<Region>(regionPayload))
+        setSessionMonth(session?.month ?? null)
+        const sessionText = session?.sessionNo != null ? String(session.sessionNo) : ''
+        setSessionYear(sessionText.length >= 4 ? sessionText.slice(0, 4) : sessionText || null)
+        if (session?.resultDate) {
+          const parsed = new Date(session.resultDate)
+          if (!Number.isNaN(parsed.getTime())) {
+            setResultDate(parsed.toISOString().slice(0, 10))
+          }
+        }
+      } catch {
+        if (mounted) {
+          setCentres([])
+          setDistricts([])
+          setRegions([])
+        }
+      }
+    }
+    void load()
+    return () => {
+      mounted = false
+    }
   }, [])
-
-  const centresForPicker = useMemo(() => {
-    if (reportId !== 'report-result-sheet') return centres
-    return filterCentresByRegion(centres, districts, regionNo)
-  }, [centres, districts, regionNo, reportId])
-
-  useEffect(() => {
-    if (reportId !== 'report-result-sheet') return
-    setResultSheetCentreNos((prev) =>
-      prev.filter((code) =>
-        centresForPicker.some((centre) => (centre.centreNo ?? '').trim() === code.trim()),
-      ),
-    )
-  }, [centresForPicker, reportId])
 
   const clearResults = () => {
     setAttendanceSections([])
@@ -192,31 +204,14 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
           setNameList(await praveenApi.getNameListReport(undefined))
         }
       } else if (reportId === 'report-result-sheet') {
-        if (regionNo === '') throw new Error('Select region.')
-        const selected = resultSheetAllCentres
-          ? []
-          : resultSheetCentreNos.map((code) => code.trim()).filter(Boolean)
-        if (!resultSheetAllCentres && selected.length === 0) {
-          throw new Error('Select at least one centre, or choose All centres.')
-        }
-        if (selected.length === 0) {
-          const report = await praveenApi.getResultSheetReport({
-            mode,
-            regionNo: Number(regionNo),
-          })
-          setResultSheetSections(splitResultSheetByCentre(report, centres) as ResultSheetReport[])
-        } else {
-          const sections = await Promise.all(
-            selected.map((code) =>
-              praveenApi.getResultSheetReport({
-                mode,
-                centreNo: code,
-                regionNo: Number(regionNo),
-              }),
-            ),
-          )
-          setResultSheetSections(sections)
-        }
+        if (regionScope === 'selected' && regionNo === '') throw new Error('Select region.')
+        if (centreScope === 'selected' && !centreNo.trim()) throw new Error('Select exam centre.')
+        const report = await praveenApi.getResultSheetReport({
+          mode,
+          centreNo: centreScope === 'selected' ? centreNo.trim() || undefined : undefined,
+          regionNo: regionScope === 'selected' && regionNo !== '' ? Number(regionNo) : undefined,
+        })
+        setResultSheetSections(splitResultSheetByCentre(report, centres) as ResultSheetReport[])
       } else if (reportId === 'report-mark-sheet') {
         setMarkSheet(await praveenApi.getMarkSheetReport({
           regionNo: regionNo === '' ? undefined : Number(regionNo),
@@ -254,10 +249,8 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
 
   const showCentre = reportId === 'report-attendance'
     || reportId === 'report-name-list'
-    || reportId === 'report-result-sheet'
 
-  const showRegion = reportId === 'report-result-sheet'
-    || reportId === 'report-mark-sheet'
+  const showRegion = reportId === 'report-mark-sheet'
     || reportId === 'report-certificate'
     || reportId === 'report-register'
     || reportId === 'report-lost-by-2'
@@ -272,7 +265,11 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
       actions={(
         <Stack direction="row" spacing={1}>
           <Button variant="contained" onClick={() => void onGenerate()} disabled={isLoading}>
-            {isLoading ? 'Generating…' : 'Generate'}
+            {isLoading
+              ? 'Generating…'
+              : reportId === 'report-result-sheet'
+                ? 'Print Preview'
+                : 'Generate'}
           </Button>
           <Button variant="outlined" onClick={() => window.print()} disabled={!header}>
             Print
@@ -283,6 +280,32 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
       <Stack spacing={2}>
         <Card className="no-print">
           <CardContent>
+            {reportId === 'report-result-sheet' ? (
+              <ResultSheetFilters
+                examLabel="प्रवीण"
+                sessionText={formatResultSheetSessionText(
+                  sessionMonth ?? header?.month,
+                  sessionYear ?? header?.year,
+                  defaultSessionNo ?? header?.sessionNo,
+                )}
+                regions={regions}
+                centres={centres}
+                districts={districts}
+                regionScope={regionScope}
+                regionNo={regionNo}
+                onRegionScopeChange={setRegionScope}
+                onRegionNoChange={setRegionNo}
+                centreScope={centreScope}
+                centreNo={centreNo}
+                onCentreScopeChange={setCentreScope}
+                onCentreNoChange={setCentreNo}
+                resultDate={resultDate}
+                onResultDateChange={setResultDate}
+                mode={mode}
+                onModeChange={setMode}
+                error={error}
+              />
+            ) : (
             <Stack spacing={2}>
               <Typography variant="body2" color="text.secondary">
                 Session {defaultSessionNo ?? header?.sessionNo ?? '-'}
@@ -297,32 +320,20 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                 {showRegion ? (
                   <FormControl size="small" fullWidth>
                     <InputLabel id="praveen-report-region">
-                      {reportId === 'report-certificate' || reportId === 'report-result-sheet'
-                        ? 'Region *'
-                        : 'Region'}
+                      {reportId === 'report-certificate' ? 'Region *' : 'Region'}
                     </InputLabel>
                     <Select
                       labelId="praveen-report-region"
-                      label={
-                        reportId === 'report-certificate' || reportId === 'report-result-sheet'
-                          ? 'Region *'
-                          : 'Region'
-                      }
+                      label={reportId === 'report-certificate' ? 'Region *' : 'Region'}
                       value={regionNo}
                       onChange={(e) => {
                         const next = e.target.value as number | ''
                         setRegionNo(next === '' ? '' : Number(next))
-                        if (reportId === 'report-result-sheet') {
-                          setResultSheetCentreNos([])
-                          setResultSheetAllCentres(true)
-                        }
                       }}
                     >
-                      {reportId === 'report-result-sheet'
-                        ? <MenuItem value="" disabled>Select region</MenuItem>
-                        : reportId !== 'report-certificate'
-                          ? <MenuItem value="">All regions</MenuItem>
-                          : null}
+                      {reportId !== 'report-certificate'
+                        ? <MenuItem value="">All regions</MenuItem>
+                        : null}
                       {regions.map((region) => (
                         <MenuItem key={region.regionNo} value={region.regionNo}>
                           {region.regionNo}{region.regionName ? ` · ${region.regionName}` : ''}
@@ -362,41 +373,6 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                         helperText="Select one or more centres. Print starts a new page for each centre."
                         onChange={setAttendanceCentreNos}
                       />
-                    ) : reportId === 'report-result-sheet' ? (
-                      <Stack spacing={1}>
-                        <FormControlLabel
-                          control={(
-                            <Checkbox
-                              checked={resultSheetAllCentres}
-                              disabled={regionNo === ''}
-                              onChange={(e) => {
-                                const all = e.target.checked
-                                setResultSheetAllCentres(all)
-                                if (all) setResultSheetCentreNos([])
-                              }}
-                            />
-                          )}
-                          label={`All centres in region${centresForPicker.length ? ` (${centresForPicker.length})` : ''}`}
-                        />
-                        <CentreSearchField
-                          multiple
-                          label="Exam Centres"
-                          centres={centresForPicker}
-                          value={resultSheetCentreNos}
-                          disabled={regionNo === '' || resultSheetAllCentres}
-                          helperText={
-                            regionNo === ''
-                              ? 'Select a region first'
-                              : resultSheetAllCentres
-                                ? 'All centres selected — uncheck to pick specific centres. Print starts a new page per centre.'
-                                : 'Select one or more centres. Print starts a new page per centre.'
-                          }
-                          onChange={(codes) => {
-                            setResultSheetAllCentres(false)
-                            setResultSheetCentreNos(codes)
-                          }}
-                        />
-                      </Stack>
                     ) : reportId === 'report-name-list' ? (
                       nameListScope === 'centre' ? (
                         <CentreSearchField
@@ -419,21 +395,6 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
                   </Box>
                 ) : null}
 
-                {reportId === 'report-result-sheet' ? (
-                  <FormControl size="small" fullWidth>
-                    <InputLabel id="praveen-report-mode">Layout</InputLabel>
-                    <Select
-                      labelId="praveen-report-mode"
-                      label="Layout"
-                      value={mode}
-                      onChange={(e) => setMode(e.target.value as 'named' | 'noname')}
-                    >
-                      <MenuItem value="named">With names</MenuItem>
-                      <MenuItem value="noname">Without names</MenuItem>
-                    </Select>
-                  </FormControl>
-                ) : null}
-
                 {showRollRange ? (
                   <>
                     <TextField size="small" label="From Roll" type="number" value={fromRoll} onChange={(e) => setFromRoll(e.target.value)} />
@@ -443,6 +404,7 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
               </Box>
               {error ? <Alert severity="error">{error}</Alert> : null}
             </Stack>
+            )}
           </CardContent>
         </Card>
 
@@ -468,13 +430,16 @@ export const PraveenReportsPage = ({ reportId, defaultSessionNo }: Props) => {
               <ResultSheetPrint
                 printId={PRINT_ID}
                 examTitleMr="राष्ट्रभाषा प्रवीण परीक्षा"
+                centres={centres}
                 sections={resultSheetSections.map((section) => {
-                  const code = (section.header.centreNo ?? '').trim()
-                  const centreName = section.header.centreName
-                    ?? centres.find((centre) => (centre.centreNo ?? '').trim() === code)?.centreName
-                    ?? null
+                  const code = (section.header.centreNo ?? section.rows[0]?.examCentre ?? '').trim()
                   return {
-                    header: { ...section.header, centreName },
+                    header: {
+                      ...section.header,
+                      centreNo: code || section.header.centreNo,
+                      centreName: section.header.centreName,
+                      resultDate: resultDate.trim() || section.header.resultDate,
+                    },
                     mode: section.mode,
                     rows: section.rows.map((row) => ({
                       rollNo: row.rollNo,
