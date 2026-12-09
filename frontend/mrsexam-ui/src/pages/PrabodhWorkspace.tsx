@@ -23,6 +23,7 @@ import { CentreListReportPage } from './common/CentreListReportPage'
 import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { PrabodhUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './prabodh/SelectSessionPage'
+import { ExamWorkspaceHome } from './common/ExamWorkspaceHome'
 
 
 const masterPageByNav: Partial<Record<NavItemId, MasterPageKey>> = {
@@ -139,6 +140,14 @@ export const PrabodhWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     }
 
     switch (activeItemId) {
+      case 'home':
+        return (
+          <ExamWorkspaceHome
+            examNameEn="Prabodh"
+            examNameMr="प्रबोध"
+            onOpenFormEntry={() => setActiveItemId('form-entry')}
+          />
+        )
       case 'form-entry':
         return (
           <PrabodhFormEntryPage

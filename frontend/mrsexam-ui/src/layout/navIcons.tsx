@@ -22,6 +22,7 @@ import {
   LockResetRounded,
   MapRounded,
   MenuBookRounded,
+  HomeRounded,
   PeopleAltRounded,
   PlaylistAddCheckRounded,
   PrintRounded,
@@ -36,6 +37,7 @@ import {
 import type { NavItemId } from './navConfig'
 
 const map: Partial<Record<NavItemId, SvgIconComponent>> = {
+  home: HomeRounded,
   'form-entry': EditNoteRounded,
   'batch-insert': PlaylistAddCheckRounded,
   marks: GradingRounded,

@@ -524,7 +524,7 @@ export const BalbodhiniShell = ({
                 </Typography>
               </Stack>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-                {activeItem?.label ?? 'Workspace'}
+                {activeItem?.label ?? (activeItemId === 'home' ? 'Home' : 'Workspace')}
               </Typography>
             </Box>
 

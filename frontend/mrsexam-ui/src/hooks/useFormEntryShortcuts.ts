@@ -95,12 +95,46 @@ export const focusNextFormEntryField = (
   return true
 }
 
+/** Focus the Marathi name field (after New / Save). Retries until the field is enabled. */
 export const focusFormEntryName = (container: HTMLElement | null | undefined) => {
   if (!container) return
-  const el =
-    container.querySelector<HTMLElement>('[data-form-entry-focus="name"]')
-    ?? container.querySelector<HTMLElement>('[data-form-entry-field="name"]')
-  el?.focus()
+
+  const tryFocus = (): boolean => {
+    const el =
+      container.querySelector<HTMLElement>('input[data-form-entry-focus="name"], textarea[data-form-entry-focus="name"]')
+      ?? container.querySelector<HTMLElement>('[data-form-entry-focus="name"]')
+      ?? container.querySelector<HTMLElement>('[data-form-entry-field="name"] input, [data-form-entry-field="name"] textarea')
+      ?? container.querySelector<HTMLElement>('[data-form-entry-field="name"]')
+    if (!el) return false
+
+    const focusable =
+      (el.matches('input, textarea') ? el : el.querySelector<HTMLElement>('input, textarea')) ?? el
+    if (
+      (focusable instanceof HTMLInputElement || focusable instanceof HTMLTextAreaElement)
+      && focusable.disabled
+    ) {
+      return false
+    }
+
+    focusable.focus()
+    if (focusable instanceof HTMLInputElement || focusable instanceof HTMLTextAreaElement) {
+      const len = focusable.value.length
+      try {
+        focusable.setSelectionRange(len, len)
+      } catch {
+        /* ignore unsupported selection */
+      }
+    }
+    return document.activeElement === focusable || focusable.contains(document.activeElement)
+  }
+
+  if (tryFocus()) return
+  requestAnimationFrame(() => {
+    if (tryFocus()) return
+    window.setTimeout(() => {
+      tryFocus()
+    }, 50)
+  })
 }
 
 type AnyKeyEvent = KeyboardEvent | ReactKeyboardEvent

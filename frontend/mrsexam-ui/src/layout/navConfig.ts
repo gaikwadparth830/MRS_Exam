@@ -1,4 +1,5 @@
 ﻿export type NavItemId =
+  | 'home'
   | 'form-entry'
   | 'marks'
   | 'set-rolls'
@@ -559,7 +560,8 @@ export const praveshikaNav: NavGroup[] = [
   },
 ]
 
-export const defaultNavItemId: NavItemId = 'form-entry'
+/** After exam select, land here — Form Entry opens only from the menu. */
+export const defaultNavItemId: NavItemId = 'home'
 
 export const findNavItem = (id: NavItemId, nav: NavGroup[] = balbodhiniNav): NavItem | undefined =>
   nav.flatMap((group) => group.items).find((item) => item.id === id)
