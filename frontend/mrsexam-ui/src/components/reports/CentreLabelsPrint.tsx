@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material'
 
 import type { CentreLabelsReport } from '../../api/common/centreLabelsClient'
-import { marathiNameFieldSx } from '../../utils/marathiTransliterate'
+import { marathiNameFieldSx, toDevanagariDigits } from '../../utils/marathiTransliterate'
 
 export type LabelColumnCount = 2 | 3
 
@@ -15,17 +15,38 @@ const marathiSx = marathiNameFieldSx['& .MuiInputBase-input']
 
 export const DEFAULT_ADDRESS_TO = 'श्री मुख्याध्यापक / परीक्षा संचालक'
 
-/** Rows per A4 page (height fixed); columns chosen by user. */
-const ROWS_PER_PAGE = 5
+/** Legacy header — two lines (left). */
+const BOOK_POST_LINES = [
+  'बुक पोस्ट / मुद्रित साहित्य',
+  'अन् रजिस्टर्ड पार्सल',
+] as const
+
+/** Legacy sender block — four lines (bottom-left). */
+const SENDER_LINES = [
+  'प्रेषक -',
+  'महाराष्ट्र राष्ट्रभाषा सभा,',
+  'राष्ट्रभाषा भवन, नारायण पेठ,',
+  'पुणे - ४११ ०३०.',
+] as const
+
+/** Rows per A4 page; columns chosen by user. */
+const ROWS_PER_PAGE = 4
 
 export const labelsPerPage = (columns: LabelColumnCount): number => columns * ROWS_PER_PAGE
 
+/** Legacy district line: जिल्हा - {district} - {pin} */
 export const formatDistrictPin = (district?: string | null, pin?: string | null): string => {
   const d = (district ?? '').trim()
   const p = (pin ?? '').trim()
-  if (d && p) return `${d} - ${p}`
-  return d || p
+  const pinMr = p ? toDevanagariDigits(p) : ''
+  if (d && pinMr) return `जिल्हा - ${d} - ${pinMr}`
+  if (d) return `जिल्हा - ${d}`
+  if (pinMr) return pinMr
+  return ''
 }
+
+const isDistrictLine = (line: string): boolean =>
+  /^जिल्हा\s*-/u.test(line.trim())
 
 export const buildLabelLines = (row: CentreLabelsReport['rows'][number]): string[] => {
   const addressTo = (row.addressTo ?? '').trim() || DEFAULT_ADDRESS_TO
@@ -33,7 +54,37 @@ export const buildLabelLines = (row: CentreLabelsReport['rows'][number]): string
   const add1 = (row.add1 ?? '').trim()
   const add2 = (row.add2 ?? '').trim()
   const districtPin = formatDistrictPin(row.districtName, row.pincode)
-  return [addressTo, name, add1, add2, districtPin].filter((line) => line.length > 0)
+
+  // add2 often already stores "जिल्हा - …"; don't print district twice.
+  const addressLines = [add1, add2].filter((line) => line.length > 0)
+  const hasDistrictInAddress = addressLines.some(isDistrictLine)
+  if (!hasDistrictInAddress && districtPin) addressLines.push(districtPin)
+  else if (hasDistrictInAddress && districtPin) {
+    // Prefer master district+pin line over a bare "जिल्हा - district" in add2.
+    const replaced = addressLines.map((line) => (isDistrictLine(line) ? districtPin : line))
+    // Dedupe identical consecutive district lines.
+    const deduped: string[] = []
+    for (const line of replaced) {
+      if (deduped.length > 0 && deduped[deduped.length - 1] === line) continue
+      deduped.push(line)
+    }
+    return [addressTo, name, ...deduped].filter((line) => line.length > 0)
+  }
+
+  return [addressTo, name, ...addressLines].filter((line) => line.length > 0)
+}
+
+const formatMonthYear = (value?: string | null): string => {
+  const raw = (value ?? '').trim()
+  if (!raw) return ''
+  // Legacy prints अक्तूबर (not अक्टूबर).
+  return toDevanagariDigits(raw.replace(/अक्टूबर/g, 'अक्तूबर').replace(/अक्तुबर/g, 'अक्तूबर'))
+}
+
+const formatCentreNo = (value?: string | null): string => {
+  const raw = (value ?? '').trim()
+  if (!raw) return ''
+  return toDevanagariDigits(raw)
 }
 
 const chunkRows = <T,>(items: T[], size: number): T[][] => {
@@ -44,9 +95,116 @@ const chunkRows = <T,>(items: T[], size: number): T[][] => {
   return pages
 }
 
+type LabelCellProps = {
+  row: CentreLabelsReport['rows'][number]
+  cellPad: string
+  fontHeader: string
+  fontBody: string
+  fontSender: string
+}
+
+const LabelCell = ({ row, cellPad, fontHeader, fontBody, fontSender }: LabelCellProps) => {
+  const bodyLines = buildLabelLines(row)
+  const monthYear = formatMonthYear(row.monthYear)
+  const centreNo = formatCentreNo(row.centreNo)
+
+  return (
+    <Box
+      className="centre-label-cell"
+      sx={{
+        padding: cellPad,
+        display: 'flex',
+        flexDirection: 'column',
+        boxSizing: 'border-box',
+      }}
+    >
+      {/* Top: book-post (left, 2 lines) + month/centre (right) */}
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 1.5,
+          mb: 1.25,
+        }}
+      >
+        <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
+          {BOOK_POST_LINES.map((line) => (
+            <Typography
+              key={line}
+              sx={{
+                fontSize: fontHeader,
+                fontWeight: 700,
+                lineHeight: 1.2,
+              }}
+            >
+              {line}
+            </Typography>
+          ))}
+        </Box>
+        <Box sx={{ textAlign: 'right', flex: '0 0 auto' }}>
+          {monthYear ? (
+            <Typography sx={{ fontSize: fontHeader, fontWeight: 700, lineHeight: 1.2 }}>
+              {monthYear}
+            </Typography>
+          ) : null}
+          {centreNo ? (
+            <Typography sx={{ fontSize: fontHeader, fontWeight: 700, lineHeight: 1.2 }}>
+              {centreNo}
+            </Typography>
+          ) : null}
+        </Box>
+      </Box>
+
+      {/* Middle: recipient address — indented / visually centered like legacy */}
+      <Box
+        sx={{
+          flex: '1 1 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          pl: { xs: '12%', sm: '18%' },
+          pr: { xs: '6%', sm: '10%' },
+          minHeight: 0,
+        }}
+      >
+        {bodyLines.map((line, index) => (
+          <Typography
+            key={`${row.centreNo}-body-${index}`}
+            sx={{
+              fontSize: fontBody,
+              fontWeight: 700,
+              lineHeight: 1.35,
+              wordBreak: 'break-word',
+            }}
+          >
+            {line}
+          </Typography>
+        ))}
+      </Box>
+
+      {/* Bottom-left: sender */}
+      <Box sx={{ mt: 'auto', pt: 1 }}>
+        {SENDER_LINES.map((line) => (
+          <Typography
+            key={line}
+            sx={{
+              fontSize: fontSender,
+              fontWeight: 700,
+              lineHeight: 1.25,
+            }}
+          >
+            {line}
+          </Typography>
+        ))}
+      </Box>
+    </Box>
+  )
+}
+
 /**
- * Postal centre labels — FoxPro-style address block for print.
- * Column count is user-selectable (2 or 3).
+ * Postal centre labels — match legacy print snap:
+ * 2-line book-post header, indented recipient, 4-line प्रेषक footer.
  */
 export const CentreLabelsPrint = ({ printId, report, columns = 2 }: Props) => {
   const printableRows = report.rows.filter((row) => (row.centreName ?? '').trim().length > 0)
@@ -54,9 +212,10 @@ export const CentreLabelsPrint = ({ printId, report, columns = 2 }: Props) => {
   const pages = chunkRows(printableRows, perPage)
   const isThreeCol = columns === 3
   const gridColumns = isThreeCol ? '1fr 1fr 1fr' : '1fr 1fr'
-  const cellPad = isThreeCol ? '4mm 4mm' : '5mm 7mm'
-  const fontTo = isThreeCol ? '9.5pt' : '10.5pt'
-  const fontBody = isThreeCol ? '10pt' : '11pt'
+  const cellPad = isThreeCol ? '4mm 4mm' : '5mm 6mm'
+  const fontHeader = isThreeCol ? '8.5pt' : '10pt'
+  const fontBody = isThreeCol ? '9.5pt' : '11pt'
+  const fontSender = isThreeCol ? '8.5pt' : '10pt'
 
   return (
     <>
@@ -83,30 +242,16 @@ export const CentreLabelsPrint = ({ printId, report, columns = 2 }: Props) => {
               className="centre-labels-grid"
               sx={{ gridTemplateColumns: gridColumns }}
             >
-              {pageRows.map((row) => {
-                const lines = buildLabelLines(row)
-                return (
-                  <Box
-                    key={row.centreNo ?? row.line}
-                    className="centre-label-cell"
-                    sx={{ padding: cellPad }}
-                  >
-                    {lines.map((line, index) => (
-                      <Typography
-                        key={`${row.centreNo}-${index}`}
-                        sx={{
-                          fontSize: index === 0 ? fontTo : fontBody,
-                          fontWeight: index <= 1 ? 700 : 500,
-                          lineHeight: 1.3,
-                          wordBreak: 'break-word',
-                        }}
-                      >
-                        {line}
-                      </Typography>
-                    ))}
-                  </Box>
-                )
-              })}
+              {pageRows.map((row) => (
+                <LabelCell
+                  key={row.centreNo ?? row.line}
+                  row={row}
+                  cellPad={cellPad}
+                  fontHeader={fontHeader}
+                  fontBody={fontBody}
+                  fontSender={fontSender}
+                />
+              ))}
             </Box>
           </Box>
         ))}
@@ -119,8 +264,8 @@ export const CentreLabelsPrint = ({ printId, report, columns = 2 }: Props) => {
           width: 100%;
         }
         .centre-label-cell {
-          height: 52mm;
-          max-height: 52mm;
+          height: 65mm;
+          max-height: 65mm;
           border: 0.4pt dashed #bbb;
           box-sizing: border-box;
           overflow: hidden;
@@ -158,7 +303,7 @@ export const CentreLabelsPrint = ({ printId, report, columns = 2 }: Props) => {
           }
           .centre-label-cell {
             border-color: transparent;
-            height: 52mm;
+            height: 65mm;
           }
           .centre-labels-page-break {
             page-break-after: always !important;

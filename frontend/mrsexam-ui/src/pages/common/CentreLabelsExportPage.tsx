@@ -138,7 +138,7 @@ export const CentreLabelsExportPage = ({ defaultSessionNo }: Props) => {
           ) : (
             <>
               <Alert severity="info" className="no-print">
-                {labelCount} labels · {columns} columns × {5} rows per page ({perPage}/page)
+                {labelCount} labels · {columns} columns × {4} rows per page ({perPage}/page)
                 {' · '}
                 {pageCount} page(s) when printed
                 {' · '}centres without a master name are skipped
@@ -171,10 +171,17 @@ const BoxAsPre = () => (
       whiteSpace: 'pre-wrap',
     }}
   >
-    {`श्री मुख्याध्यापक / परीक्षा संचालक
-<Centre Name>
-<Add1>
-<Add2>
-<District> - <Pin>`}
+    {`बुक पोस्ट / मुद्रित साहित्य          <Month-Year>
+अन् रजिस्टर्ड पार्सल                   <CentreNo>
+
+        श्री मुख्याध्यापक / परीक्षा संचालक
+        <Centre Name>
+        <Add1>
+        जिल्हा - <District> - <Pin>
+
+प्रेषक -
+महाराष्ट्र राष्ट्रभाषा सभा,
+राष्ट्रभाषा भवन, नारायण पेठ,
+पुणे - ४११ ०३०.`}
   </Typography>
 )
