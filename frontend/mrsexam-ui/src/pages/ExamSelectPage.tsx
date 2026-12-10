@@ -1,7 +1,6 @@
 import { DarkModeRounded, LightModeRounded } from '@mui/icons-material'
 import {
   Box,
-  Button,
   Card,
   CardActionArea,
   CardContent,
@@ -14,9 +13,10 @@ import {
 import { useMemo } from 'react'
 
 import { hasExam, loadAuthClaims } from '../auth/permissions'
+import { examAccents, type ExamModuleId } from '../theme/examAccents'
 import { useThemeMode } from '../theme/ThemeModeProvider'
 
-export type ExamModule = 'balbodhini' | 'prathamik' | 'praveshika' | 'subodh' | 'prabodh' | 'praveen' | 'pandit' | 'sambhashan'
+export type ExamModule = ExamModuleId
 
 type Props = {
   onSelect: (exam: ExamModule) => void
@@ -35,64 +35,64 @@ const exams: Array<{
     nameEn: 'Balbodhini',
     nameMr: 'बालबोधिनी',
     description: 'Form entry, marks, rolls, result, and reports.',
-    accent: '#0b4f6c',
-    tint: '#e8f2f7',
+    accent: examAccents.balbodhini.main,
+    tint: examAccents.balbodhini.tint,
   },
   {
     id: 'prathamik',
     nameEn: 'Prathamik',
     nameMr: 'प्राथमिक',
     description: 'Form entry with Marathi name assist, marks, rolls, result, and reports.',
-    accent: '#1a6f92',
-    tint: '#e6f4f8',
+    accent: examAccents.prathamik.main,
+    tint: examAccents.prathamik.tint,
   },
   {
     id: 'praveshika',
     nameEn: 'Praveshika',
     nameMr: 'प्रवेशिका',
     description: 'Two-paper marks, rolls, result generation, and reports.',
-    accent: '#0f766e',
-    tint: '#e6f5f3',
+    accent: examAccents.praveshika.main,
+    tint: examAccents.praveshika.tint,
   },
   {
     id: 'subodh',
     nameEn: 'Subodh',
     nameMr: 'सुबोध',
     description: 'Two-paper marks, rolls, result generation, and reports.',
-    accent: '#3f6212',
-    tint: '#eef5e6',
+    accent: examAccents.subodh.main,
+    tint: examAccents.subodh.tint,
   },
   {
     id: 'prabodh',
     nameEn: 'Prabodh',
     nameMr: 'प्रबोध',
     description: 'Three papers plus oral marks, rolls, results, and reports.',
-    accent: '#9a3412',
-    tint: '#f8eee8',
+    accent: examAccents.prabodh.main,
+    tint: examAccents.prabodh.tint,
   },
   {
     id: 'praveen',
     nameEn: 'Praveen',
     nameMr: 'प्रवीण',
     description: 'Five papers plus oral and project/reg lang, results, and reports.',
-    accent: '#b45309',
-    tint: '#f8f0e6',
+    accent: examAccents.praveen.main,
+    tint: examAccents.praveen.tint,
   },
   {
     id: 'pandit',
     nameEn: 'Pandit',
     nameMr: 'पंडित',
     description: 'Khand I/II, portion NEW/OLD, concession, cross-ref, results, and reports.',
-    accent: '#7c2d12',
-    tint: '#f6ebe6',
+    accent: examAccents.pandit.main,
+    tint: examAccents.pandit.tint,
   },
   {
     id: 'sambhashan',
     nameEn: 'Sambhashan Yogyata',
     nameMr: 'संभाषण योग्यता',
     description: 'One-paper form entry, marks, rolls, result, and reports.',
-    accent: '#365314',
-    tint: '#eef4e7',
+    accent: examAccents.sambhashan.main,
+    tint: examAccents.sambhashan.tint,
   },
 ]
 
@@ -218,12 +218,6 @@ export const ExamSelectPage = ({ onSelect }: Props) => {
             </Card>
           ))}
         </Box>
-
-        {hasExam('balbodhini', claims) ? (
-          <Button variant="text" onClick={() => onSelect('balbodhini')} color="primary">
-            Continue with बालबोधिनी / Balbodhini
-          </Button>
-        ) : null}
       </Stack>
     </Box>
   )

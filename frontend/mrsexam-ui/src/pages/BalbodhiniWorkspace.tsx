@@ -142,8 +142,6 @@ export const BalbodhiniWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'home':
         return (
           <ExamWorkspaceHome
-            examNameEn="Balbodhini"
-            examNameMr="बालबोधिनी"
             onOpenFormEntry={() => setActiveItemId('form-entry')}
           />
         )
@@ -226,6 +224,7 @@ export const BalbodhiniWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
     <BalbodhiniShell
       activeItemId={activeItemId}
       onNavigate={setActiveItemId}
+      examId="balbodhini"
       examNameEn="Balbodhini"
       examNameMr="बालबोधिनी"
       session={{

@@ -6,8 +6,10 @@ import {
   Divider,
   IconButton,
   Stack,
+  ThemeProvider,
   Tooltip,
   Typography,
+  createTheme,
   useTheme,
 } from '@mui/material'
 import {
@@ -26,6 +28,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { featureForNavId, hasFeature, loadAuthClaims } from '../auth/permissions'
 import monoLogo from '../assets/MONO.png'
+import { getExamAccent, type ExamModuleId } from '../theme/examAccents'
 import { useThemeMode } from '../theme/ThemeModeProvider'
 import { balbodhiniNav, findNavItem, type NavGroup, type NavItemId } from './navConfig'
 import { iconForNavGroup, iconForNavItem } from './navIcons'
@@ -44,6 +47,8 @@ type BalbodhiniShellProps = {
   isSupervisor?: boolean
   onSignOut?: () => void
   onSwitchExam?: () => void
+  /** Drives accent colors (sidebar, chips, stripe). */
+  examId?: ExamModuleId
   /** English exam name, e.g. Balbodhini */
   examNameEn?: string
   /** Marathi exam name, e.g. बालबोधिनी */
@@ -69,6 +74,7 @@ export const BalbodhiniShell = ({
   isSupervisor = false,
   onSignOut,
   onSwitchExam,
+  examId = 'balbodhini',
   examNameEn = 'Balbodhini',
   examNameMr = 'बालबोधिनी',
   officeLabel,
@@ -84,6 +90,28 @@ export const BalbodhiniShell = ({
   const theme = useTheme()
   const { mode, toggleMode } = useThemeMode()
   const isDark = mode === 'dark'
+  const accent = useMemo(() => getExamAccent(examId), [examId])
+  const examTheme = useMemo(
+    () =>
+      createTheme(theme, {
+        palette: {
+          primary: {
+            main: accent.main,
+            dark: accent.dark,
+            light: accent.light,
+            contrastText: accent.contrastText,
+          },
+        },
+      }),
+    [accent, theme],
+  )
+  const sidebarBg = isDark
+    ? `linear-gradient(175deg, #0a0f14 0%, #111820 48%, ${accent.dark} 100%)`
+    : `linear-gradient(175deg, ${accent.sidebarFrom} 0%, ${accent.dark} 42%, ${accent.sidebarTo} 100%)`
+  const sidebarBorder = isDark ? `${accent.main}55` : 'rgba(255,255,255,0.06)'
+  const navActiveBg = isDark ? `${accent.main}33` : accent.tint
+  const navActiveColor = isDark ? '#f5f9fc' : accent.dark
+  const navIdleColor = isDark ? 'rgba(220,230,238,0.78)' : 'rgba(232,241,246,0.9)'
 
   useEffect(() => {
     const previous = document.title
@@ -165,22 +193,25 @@ export const BalbodhiniShell = ({
         },
       }}
     >
+      <ThemeProvider theme={examTheme}>
       <Box
         component="aside"
         className="no-print"
         sx={{
           display: { xs: 'none', md: 'flex' },
           flexDirection: 'column',
-          color: '#e8f1f6',
-          background:
-            'linear-gradient(175deg, #062f42 0%, #0a4560 42%, #0b5474 100%)',
-          borderRight: '1px solid rgba(255,255,255,0.06)',
+          color: isDark ? '#dce6ee' : '#e8f1f6',
+          background: sidebarBg,
+          borderRight: `1px solid ${sidebarBorder}`,
+          boxShadow: isDark
+            ? `inset 3px 0 0 ${accent.main}, inset -1px 0 0 rgba(255,255,255,0.04)`
+            : 'inset -1px 0 0 rgba(255,255,255,0.04)',
           height: '100vh',
           maxHeight: '100vh',
           overflow: 'hidden',
           position: 'sticky',
           top: 0,
-          boxShadow: 'inset -1px 0 0 rgba(255,255,255,0.04)',
+          transition: 'background 200ms ease, border-color 200ms ease, box-shadow 200ms ease, color 200ms ease',
           '@media print': { display: 'none !important' },
         }}
       >
@@ -375,8 +406,8 @@ export const BalbodhiniShell = ({
                           sx={{
                             justifyContent: collapsed ? 'center' : 'flex-start',
                             position: 'relative',
-                            color: active ? '#07384d' : 'rgba(232,241,246,0.9)',
-                            bgcolor: active ? '#f3f8fb' : 'transparent',
+                            color: active ? navActiveColor : navIdleColor,
+                            bgcolor: active ? navActiveBg : 'transparent',
                             px: collapsed ? 1 : 1.35,
                             py: 0.95,
                             minHeight: 40,
@@ -384,7 +415,7 @@ export const BalbodhiniShell = ({
                             fontWeight: active ? 700 : 550,
                             fontSize: '0.875rem',
                             boxShadow: active
-                              ? '0 6px 16px rgba(0,0,0,0.12)'
+                              ? (isDark ? `0 0 0 1px ${accent.main}66` : '0 6px 16px rgba(0,0,0,0.12)')
                               : 'none',
                             '&::before': active && !collapsed
                               ? {
@@ -395,14 +426,14 @@ export const BalbodhiniShell = ({
                                   bottom: 8,
                                   width: 3,
                                   borderRadius: '0 3px 3px 0',
-                                  bgcolor: '#c9852d',
+                                  bgcolor: accent.rail,
                                 }
                               : undefined,
                             '&:hover': {
-                              bgcolor: active ? '#f3f8fb' : 'rgba(255,255,255,0.08)',
+                              bgcolor: active ? navActiveBg : (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.08)'),
                             },
                             '&.Mui-disabled': {
-                              color: 'rgba(232,241,246,0.32)',
+                              color: isDark ? 'rgba(220,230,238,0.28)' : 'rgba(232,241,246,0.32)',
                             },
                             '& .MuiButton-startIcon': {
                               ml: 0.25,
@@ -514,12 +545,12 @@ export const BalbodhiniShell = ({
                   sx={{
                     ...marathiExamSx,
                     lineHeight: 1.2,
-                    color: 'primary.main',
+                    color: accent.main,
                   }}
                 >
                   {examNameMr}
                 </Typography>
-                <Typography variant="h6" sx={{ lineHeight: 1.2, fontWeight: 700, color: 'primary.main' }}>
+                <Typography variant="h6" sx={{ lineHeight: 1.2, fontWeight: 700, color: accent.main }}>
                   {examNameEn}
                 </Typography>
               </Stack>
@@ -545,9 +576,10 @@ export const BalbodhiniShell = ({
               </Tooltip>
               <Chip
                 label={`${examNameMr} · ${examNameEn}`}
-                color="primary"
                 sx={{
                   fontWeight: 700,
+                  bgcolor: accent.main,
+                  color: accent.contrastText,
                   '& .MuiChip-label': {
                     fontFamily: '"Noto Sans Devanagari", "IBM Plex Sans", sans-serif',
                   },
@@ -555,14 +587,12 @@ export const BalbodhiniShell = ({
               />
               <Chip
                 label={`Session ${session?.sessionNo ?? '-'}`}
-                color="primary"
                 sx={{
                   fontWeight: 800,
                   letterSpacing: 0.2,
-                  bgcolor: 'primary.main',
-                  color: 'primary.contrastText',
-                  boxShadow: (theme) =>
-                    `0 0 0 2px ${theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(11, 79, 108, 0.22)'}`,
+                  bgcolor: accent.dark,
+                  color: accent.contrastText,
+                  boxShadow: `0 0 0 2px ${isDark ? 'rgba(255,255,255,0.18)' : `${accent.main}38`}`,
                   '& .MuiChip-label': {
                     px: 1.25,
                   },
@@ -632,18 +662,25 @@ export const BalbodhiniShell = ({
             flex: 1,
             minHeight: 0,
             overflowY: 'auto',
+            borderTop: { xs: `4px solid ${accent.main}`, md: `4px solid ${accent.main}` },
+            backgroundImage: isDark
+              ? 'none'
+              : `linear-gradient(180deg, ${accent.tint} 0%, transparent 72px)`,
             '@media print': {
               p: 0,
               overflow: 'visible',
               height: 'auto',
               maxHeight: 'none',
               minHeight: 0,
+              borderTop: 'none',
+              backgroundImage: 'none',
             },
           }}
         >
           {children}
         </Box>
       </Box>
+      </ThemeProvider>
     </Box>
   )
 }

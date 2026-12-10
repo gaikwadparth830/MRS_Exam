@@ -586,11 +586,7 @@ export const PrathamikFormEntryPage = ({ defaultSessionNo, isLocked = false }: P
               canDelete={Boolean(form.srNo)}
               canNavigate={rows.length > 0}
               isLoading={isLoading}
-              recordLabel={
-                rows.length > 0
-                  ? `${index + 1}/${rows.length}${form.srNo ? ` · Sr No ${form.srNo}` : ''}`
-                  : undefined
-              }
+              recordLabel={rows.length > 0 ? `${index + 1}/${rows.length}` : undefined}
               onNew={onNew}
               onEdit={onEdit}
               onSave={() => void onSave()}

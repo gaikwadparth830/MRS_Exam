@@ -143,8 +143,6 @@ export const PraveshikaWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       case 'home':
         return (
           <ExamWorkspaceHome
-            examNameEn="Praveshika"
-            examNameMr="प्रवेशिका"
             onOpenFormEntry={() => setActiveItemId('form-entry')}
           />
         )
@@ -228,6 +226,7 @@ export const PraveshikaWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
       activeItemId={activeItemId}
       onNavigate={setActiveItemId}
       navGroups={praveshikaNav}
+      examId="praveshika"
       examNameEn="Praveshika"
       examNameMr="प्रवेशिका"
       session={{

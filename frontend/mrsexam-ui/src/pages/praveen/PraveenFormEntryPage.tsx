@@ -579,11 +579,7 @@ export const PraveenFormEntryPage = ({ defaultSessionNo, isLocked = false }: Pro
               canDelete={Boolean(form.rollNo && form.regionNo)}
               canNavigate={rows.length > 0}
               isLoading={isLoading}
-              recordLabel={
-                rows.length > 0
-                  ? `${index + 1}/${rows.length}${form.rollNo ? ` · Roll ${form.rollNo}` : ''}${form.regionNo ? ` · Region ${form.regionNo}` : ''}`
-                  : undefined
-              }
+              recordLabel={rows.length > 0 ? `${index + 1}/${rows.length}` : undefined}
               onNew={onNew}
               onEdit={onEdit}
               onSave={() => void onSave()}

@@ -1,15 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Alert,
   Box,
   Button,
   Card,
   CardContent,
   Chip,
-  Divider,
   Stack,
   Table,
   TableBody,
@@ -19,7 +14,6 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 
 import {
   panditApi,
@@ -33,6 +27,7 @@ import { CURRENT_USER_ID_KEY } from '../../auth/permissions'
 import { useCentreScope } from '../../auth/useCentreScope'
 import { FormEntryFieldRow } from '../../components/FormEntryFieldRow'
 import { FormEntryReadonlyMeta } from '../../components/FormEntryReadonlyMeta'
+import { FormEntryStickyToolbar } from '../../components/FormEntryStickyToolbar'
 import { MarathiNameField, MarathiPhoneticToggle } from '../../components/MarathiNameField'
 import { CandidateSearchDialog } from '../../components/CandidateSearchDialog'
 import { FormEntryFeedback } from '../../components/FormEntryFeedback'
@@ -141,7 +136,7 @@ const resolveCentreCode = async (code: string): Promise<CentreResolve> => {
 const numOrUndef = (v: number | null | undefined): number | undefined =>
   v == null || Number(v) <= 0 ? undefined : Number(v)
 
-type PaperRowDef = {
+type PaperColDef = {
   key: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 'oral'
   label: string
   roll?: number | null
@@ -149,10 +144,11 @@ type PaperRowDef = {
   marks?: string | null
 }
 
-type PaperMarksTableProps = {
-  rows: PaperRowDef[]
+type PanditPaperGridProps = {
+  columns: PaperColDef[]
+  activeKeys: Set<PaperColDef['key']>
   readOnly: boolean
-  onChange: (paper: PaperRowDef['key'], field: 'roll' | 'session' | 'marks', value: string) => void
+  onChange: (paper: PaperColDef['key'], field: 'roll' | 'session' | 'marks', value: string) => void
 }
 
 const sectionCardSx = {
@@ -163,67 +159,83 @@ const sectionCardSx = {
   bgcolor: 'background.paper',
 } as const
 
-const SectionTitle = ({ children, hint }: { children: string; hint?: string }) => (
-  <Stack direction="row" spacing={1} alignItems="baseline" sx={{ mb: 1.25 }}>
-    <Typography variant="subtitle2" sx={{ fontWeight: 700, letterSpacing: 0.2 }}>
-      {children}
-    </Typography>
-    {hint ? (
-      <Typography variant="caption" color="text.secondary">
-        {hint}
-      </Typography>
-    ) : null}
-  </Stack>
-)
+/** Legacy-style grid: always Paper 1–8 + Oral as columns; Session / Roll / Marks as rows. */
+const PanditPaperGrid = ({ columns, activeKeys, readOnly, onChange }: PanditPaperGridProps) => {
+  const cellSx = { px: 0.5, py: 0.75, minWidth: 80 }
+  const inputSx = { '& .MuiInputBase-input': { py: 0.6, px: 0.75, textAlign: 'center' as const } }
 
-const PaperMarksTable = ({ rows, readOnly, onChange }: PaperMarksTableProps) => (
-  <Box sx={{ overflowX: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}>
-    <Table size="small" sx={{ minWidth: 420 }}>
-      <TableHead>
-        <TableRow sx={{ bgcolor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(11,79,108,0.06)') }}>
-          <TableCell sx={{ fontWeight: 700, width: 110 }}>Paper</TableCell>
-          <TableCell sx={{ fontWeight: 700 }}>Prior Roll</TableCell>
-          <TableCell sx={{ fontWeight: 700 }}>Session</TableCell>
-          <TableCell sx={{ fontWeight: 700 }}>Marks</TableCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={String(row.key)} hover>
-            <TableCell sx={{ fontWeight: 600 }}>{row.label}</TableCell>
-            <TableCell>
-              <TextField
-                size="small"
-                value={row.roll ?? ''}
-                disabled={readOnly}
-                fullWidth
-                onChange={(e) => onChange(row.key, 'roll', e.target.value)}
-              />
-            </TableCell>
-            <TableCell>
-              <TextField
-                size="small"
-                value={row.session ?? ''}
-                disabled={readOnly}
-                fullWidth
-                onChange={(e) => onChange(row.key, 'session', e.target.value)}
-              />
-            </TableCell>
-            <TableCell>
-              <TextField
-                size="small"
-                value={row.marks ?? ''}
-                disabled={readOnly}
-                fullWidth
-                onChange={(e) => onChange(row.key, 'marks', e.target.value)}
-              />
-            </TableCell>
+  return (
+    <Box sx={{ overflowX: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1.5 }}>
+      <Table size="small" sx={{ minWidth: Math.max(720, 90 + columns.length * 88) }}>
+        <TableHead>
+          <TableRow
+            sx={{
+              bgcolor: (t) =>
+                t.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(107, 63, 160, 0.08)',
+            }}
+          >
+            <TableCell sx={{ fontWeight: 700, width: 88, whiteSpace: 'nowrap' }} />
+            {columns.map((col) => {
+              const active = activeKeys.has(col.key)
+              return (
+                <TableCell
+                  key={String(col.key)}
+                  align="center"
+                  sx={{
+                    fontWeight: 700,
+                    ...cellSx,
+                    opacity: active ? 1 : 0.45,
+                    color: active ? 'text.primary' : 'text.secondary',
+                  }}
+                >
+                  {col.label}
+                </TableCell>
+              )
+            })}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  </Box>
-)
+        </TableHead>
+        <TableBody>
+          {(
+            [
+              { field: 'session' as const, label: 'Session' },
+              { field: 'roll' as const, label: 'Roll No' },
+              { field: 'marks' as const, label: 'Marks' },
+            ]
+          ).map((row) => (
+            <TableRow key={row.field} hover>
+              <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{row.label}</TableCell>
+              {columns.map((col) => {
+                const active = activeKeys.has(col.key)
+                const value =
+                  row.field === 'session'
+                    ? (col.session ?? '')
+                    : row.field === 'roll'
+                      ? (col.roll ?? '')
+                      : (col.marks ?? '')
+                return (
+                  <TableCell
+                    key={`${col.key}-${row.field}`}
+                    align="center"
+                    sx={{ ...cellSx, opacity: active ? 1 : 0.45 }}
+                  >
+                    <TextField
+                      size="small"
+                      value={value}
+                      disabled={readOnly || !active}
+                      fullWidth
+                      sx={inputSx}
+                      onChange={(e) => onChange(col.key, row.field, e.target.value)}
+                    />
+                  </TableCell>
+                )
+              })}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Box>
+  )
+}
 
 export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Props) => {
   const [rows, setRows] = useState<Candidate[]>([])
@@ -232,8 +244,6 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
   const [originalRoll, setOriginalRoll] = useState<number | null>(null)
   const [mode, setMode] = useState<'view' | 'new' | 'edit'>('view')
   const [centres, setCentres] = useState<Center[]>([])
-  const [, setFormCentreInfo] = useState<CentreResolve | null>(null)
-  const [, setExamCentreInfo] = useState<CentreResolve | null>(null)
   const [centreCount, setCentreCount] = useState(0)
   const [, setSearchName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -300,62 +310,39 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
     localStorage.setItem(PHONETIC_ASSIST_KEY, enabled ? 'Y' : 'N')
   }
 
-  const centreDisplayFromList = (code: string): CentreResolve | null => {
-    const match = centres.find((c) => c.centreNo === code)
-    if (!match) return null
-    return {
-      centreNo: match.centreNo ?? code,
-      centreName: match.centreName,
-      city: match.city,
-      display: match.centreName ?? code,
-      districtName: match.districtName,
-      isClosed: match.closeFlag?.trim().toUpperCase() === 'Y',
-    }
-  }
+  const centreKnownLocally = (code: string) => centres.some((c) => c.centreNo === code)
 
   const onFormCentreChange = async (value: string) => {
     const code = value.trim()
-    const local = code ? centreDisplayFromList(code) : null
-    setFormCentreInfo(local)
+    const local = Boolean(code && centreKnownLocally(code))
     setForm((current) => ({
       ...current,
       formCentre: value,
       examCentre: mode === 'new' || mode === 'edit' ? value : current.examCentre,
     }))
-    if (mode === 'new' || mode === 'edit') setExamCentreInfo(local)
     if (!code) return
     try {
       const resolved = await resolveCentreCode(code)
-      setFormCentreInfo(resolved)
       setForm((current) => ({
         ...current,
         formCentre: resolved.centreNo,
         examCentre: mode === 'new' || mode === 'edit' ? resolved.centreNo : current.examCentre,
       }))
-      if (mode === 'new' || mode === 'edit') setExamCentreInfo(resolved)
     } catch (err) {
-      if (!local) {
-        setFormCentreInfo(null)
-        setError(panditApi.messageFromError(err, 'Invalid form centre.'))
-      }
+      if (!local) setError(panditApi.messageFromError(err, 'Invalid form centre.'))
     }
   }
 
   const onExamCentreChange = async (value: string) => {
     const code = value.trim()
-    const local = code ? centreDisplayFromList(code) : null
-    setExamCentreInfo(local)
+    const local = Boolean(code && centreKnownLocally(code))
     setForm((current) => ({ ...current, examCentre: value }))
     if (!code) return
     try {
       const resolved = await resolveCentreCode(code)
-      setExamCentreInfo(resolved)
       setForm((current) => ({ ...current, examCentre: resolved.centreNo }))
     } catch (err) {
-      if (!local) {
-        setExamCentreInfo(null)
-        setError(panditApi.messageFromError(err, 'Invalid exam centre.'))
-      }
+      if (!local) setError(panditApi.messageFromError(err, 'Invalid exam centre.'))
     }
   }
 
@@ -550,42 +537,45 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
     containerRef: formFieldsRef,
   })
 
-  const portion = (form.flgPortion ?? 'N').toUpperCase()
-  const khand = (form.khandAppearing ?? 'I').toUpperCase()
+  const undFlagValue = (() => {
+    const raw = String(form.undFlag ?? 'N').trim().toUpperCase()
+    return raw === 'Y' ? 'Y' : 'N'
+  })()
+  const portionValue = (() => {
+    const raw = String(form.flgPortion ?? 'N').trim().toUpperCase()
+    return raw === 'O' || raw === 'OLD' ? 'O' : 'N'
+  })()
+  const khandValue = (() => {
+    const raw = String(form.khandAppearing ?? 'I').trim().toUpperCase()
+    if (raw === 'II' || raw === '2' || raw === '2ND') return 'II'
+    return 'I'
+  })()
+  const portion = portionValue
+  const khand = khandValue
   const modeHint = mode === 'new' ? 'New entry' : mode === 'edit' ? 'Editing' : 'Viewing'
   const modeColor = mode === 'new' ? 'success' : mode === 'edit' ? 'warning' : 'default'
 
-  const paperRows = useMemo((): PaperRowDef[] => {
+  /** Legacy always shows Paper 1–8 + Oral columns (empty when not used for current khand/portion). */
+  const paperColumns = useMemo((): PaperColDef[] => [
+    { key: 1, label: 'Paper 1', roll: form.rollNo1, session: form.sessionNo1, marks: form.marks1 },
+    { key: 2, label: 'Paper 2', roll: form.rollNo2, session: form.sessionNo2, marks: form.marks2 },
+    { key: 3, label: 'Paper 3', roll: form.rollNo3, session: form.sessionNo3, marks: form.marks3 },
+    { key: 4, label: 'Paper 4', roll: form.rollNo4, session: form.sessionNo4, marks: form.marks4 },
+    { key: 5, label: 'Paper 5', roll: form.rollNo5, session: form.sessionNo5, marks: form.marks5 },
+    { key: 6, label: 'Paper 6', roll: form.rollNo6, session: form.sessionNo6, marks: form.marks6 },
+    { key: 7, label: 'Paper 7', roll: form.rollNo7, session: form.sessionNo7, marks: form.marks7 },
+    { key: 8, label: 'Paper 8', roll: form.rollNo8, session: form.sessionNo8, marks: form.marks8 },
+    { key: 'oral', label: 'Oral', roll: form.oralRollNo, session: form.oralSessionNo, marks: form.oralMarks },
+  ], [form])
+
+  const activePaperKeys = useMemo((): Set<PaperColDef['key']> => {
     if ((portion === 'N' && khand === 'I') || (portion === 'O' && khand === 'I')) {
-      const rows: PaperRowDef[] = [
-        { key: 1, label: 'Paper 1', roll: form.rollNo1, session: form.sessionNo1, marks: form.marks1 },
-        { key: 2, label: 'Paper 2', roll: form.rollNo2, session: form.sessionNo2, marks: form.marks2 },
-        { key: 3, label: 'Paper 3', roll: form.rollNo3, session: form.sessionNo3, marks: form.marks3 },
-      ]
-      if (portion === 'N') {
-        rows.push({ key: 4, label: 'Paper 4', roll: form.rollNo4, session: form.sessionNo4, marks: form.marks4 })
-      }
-      return rows
+      return portion === 'N' ? new Set([1, 2, 3, 4]) : new Set([1, 2, 3])
     }
-    if (portion === 'N' && khand === 'II') {
-      return [
-        { key: 5, label: 'Paper 5', roll: form.rollNo5, session: form.sessionNo5, marks: form.marks5 },
-        { key: 6, label: 'Paper 6', roll: form.rollNo6, session: form.sessionNo6, marks: form.marks6 },
-        { key: 7, label: 'Paper 7', roll: form.rollNo7, session: form.sessionNo7, marks: form.marks7 },
-        { key: 8, label: 'Paper 8', roll: form.rollNo8, session: form.sessionNo8, marks: form.marks8 },
-        { key: 'oral', label: 'Oral', roll: form.oralRollNo, session: form.oralSessionNo, marks: form.oralMarks },
-      ]
-    }
-    if (portion === 'O' && khand === 'II') {
-      return [
-        { key: 4, label: 'Paper 4', roll: form.rollNo4, session: form.sessionNo4, marks: form.marks4 },
-        { key: 5, label: 'Paper 5', roll: form.rollNo5, session: form.sessionNo5, marks: form.marks5 },
-        { key: 6, label: 'Paper 6', roll: form.rollNo6, session: form.sessionNo6, marks: form.marks6 },
-        { key: 'oral', label: 'Oral', roll: form.oralRollNo, session: form.oralSessionNo, marks: form.oralMarks },
-      ]
-    }
-    return []
-  }, [form, khand, portion])
+    if (portion === 'N' && khand === 'II') return new Set([5, 6, 7, 8, 'oral'])
+    if (portion === 'O' && khand === 'II') return new Set([4, 5, 6, 'oral'])
+    return new Set()
+  }, [khand, portion])
 
   return (
     <PageFrame
@@ -628,61 +618,43 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
               onCloseSuccess={() => setSuccess(null)}
             />
 
-            {/* Sticky operator toolbar */}
-            <Box
-              className="no-print"
-              sx={{
-                position: 'sticky',
-                top: 0,
-                zIndex: 2,
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 0.75,
-                alignItems: 'center',
-                p: 1,
-                borderRadius: 2,
-                border: '1px solid',
-                borderColor: 'divider',
-                bgcolor: 'background.paper',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-              }}
-            >
-              <Button size="small" variant="contained" disabled={isLocked} onClick={onNew}>New</Button>
-              <Button size="small" variant="outlined" disabled={isLocked || !form.rollNo} onClick={onEdit}>Update</Button>
-              <Button size="small" variant="contained" color="success" disabled={isLocked || mode === 'view'} onClick={() => void onSave()}>Save</Button>
-              <Button size="small" variant="outlined" disabled={mode === 'view'} onClick={onUndo}>Undo</Button>
-              <Button size="small" variant="outlined" color="error" disabled={isLocked || !form.rollNo} onClick={() => void onDelete()}>Delete</Button>
-              <Divider orientation="vertical" flexItem sx={{ mx: 0.25 }} />
-              <Button size="small" variant="outlined" disabled={!form.rollNo} onClick={() => void onCheckConcession()}>Check Concession</Button>
-              <Button size="small" variant="outlined" onClick={() => setNameSearchOpen(true)}>Search</Button>
-              <Box sx={{ flex: 1, minWidth: 8 }} />
-              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(0)}>First</Button>
-              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(index - 1)}>Prev</Button>
-              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(index + 1)}>Next</Button>
-              <Button size="small" disabled={rows.length === 0} onClick={() => showRow(rows.length - 1)}>Last</Button>
-              <Button size="small" variant="text" onClick={() => void loadRows()}>{isLoading ? 'Loading…' : 'Reload'}</Button>
-              {rows.length > 0 ? (
-                <Typography variant="caption" color="text.secondary">
-                  {index + 1}/{rows.length}
-                  {form.rollNo ? ` · Roll ${form.rollNo}` : ''}
-                </Typography>
-              ) : null}
-            </Box>
+            <FormEntryStickyToolbar
+              isLocked={isLocked}
+              mode={mode}
+              canUpdate={Boolean(form.rollNo)}
+              canDelete={Boolean(form.rollNo)}
+              canNavigate={rows.length > 0}
+              isLoading={isLoading}
+              recordLabel={rows.length > 0 ? `${index + 1}/${rows.length}` : undefined}
+              onNew={onNew}
+              onEdit={onEdit}
+              onSave={() => void onSave()}
+              onUndo={onUndo}
+              onDelete={() => void onDelete()}
+              onFirst={() => showRow(0)}
+              onPrev={() => showRow(index - 1)}
+              onNext={() => showRow(index + 1)}
+              onLast={() => showRow(rows.length - 1)}
+              onSearch={() => setNameSearchOpen(true)}
+              onReload={() => void loadRows()}
+              extraActions={(
+                <Button size="small" variant="outlined" disabled={!form.rollNo} onClick={() => void onCheckConcession()}>
+                  Check Concession
+                </Button>
+              )}
+            />
 
-            <Box
-              ref={formFieldsRef}
-              sx={{
-                display: 'grid',
-                gap: 1.5,
-                gridTemplateColumns: { xs: '1fr', lg: '1.05fr 0.95fr' },
-                alignItems: 'start',
-              }}
-            >
-              {/* Left column: identity + exam setup */}
-              <Stack spacing={1.5}>
-                <Box sx={sectionCardSx}>
-                  <SectionTitle hint="Candidate">Identity</SectionTitle>
-                  <Stack spacing={1.1}>
+            <Box ref={formFieldsRef} sx={{ display: 'grid', gap: 1.5 }}>
+              <Box sx={sectionCardSx}>
+                <Stack spacing={1.15}>
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gap: 1.1,
+                      gridTemplateColumns: { xs: '1fr', sm: 'auto auto 1fr' },
+                      alignItems: 'start',
+                    }}
+                  >
                     <Box data-form-entry-field="rollNo">
                       <FormEntryReadonlyMeta
                         rollEditable
@@ -692,87 +664,69 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
                         showEnteredBy={false}
                       />
                     </Box>
-                    <FormEntryFieldRow label="Name" required>
-                      <MarathiNameField
-                        value={form.name ?? ''}
-                        disabled={readOnly}
-                        phoneticAssist={phoneticAssist}
-                        showAssistControls={false}
-                        onChange={(value) => setForm((c) => ({ ...c, name: value }))}
-                        helperText={
-                          phoneticAssist
-                            ? 'Type English, then Space to convert to Marathi.'
-                            : 'Enter Marathi with keyboard.'
-                        }
+                    <FormEntryFieldRow label="Session">
+                      <TextField
+                        size="small"
+                        value={form.sessionNo ?? activeSessionNo ?? ''}
+                        InputProps={{ readOnly: true }}
+                        sx={{ width: 120 }}
                       />
                     </FormEntryFieldRow>
-                  </Stack>
-                </Box>
+                  </Box>
 
-                <Box sx={sectionCardSx}>
-                  <SectionTitle hint="Khand · Portion · Centres">Exam setup</SectionTitle>
-                  <Stack spacing={1.1}>
-                    <Box
-                      sx={{
-                        display: 'grid',
-                        gap: 1.1,
-                        gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-                      }}
-                    >
-                      <FormEntryFieldRow label="Khand Appearing">
-                        <TextField
-                          select
-                          size="small"
-                          value={form.khandAppearing ?? 'I'}
-                          disabled={readOnly}
-                          SelectProps={{ native: true }}
-                          fullWidth
-                          onChange={(e) => setForm((c) => ({ ...c, khandAppearing: e.target.value }))}
-                        >
-                          <option value="I">Khand I</option>
-                          <option value="II">Khand II</option>
-                        </TextField>
-                      </FormEntryFieldRow>
-                      <FormEntryFieldRow label="Portion">
-                        <TextField
-                          select
-                          size="small"
-                          value={form.flgPortion ?? 'N'}
-                          disabled={readOnly}
-                          SelectProps={{ native: true }}
-                          fullWidth
-                          onChange={(e) => setForm((c) => ({ ...c, flgPortion: e.target.value }))}
-                        >
-                          <option value="N">NEW (N)</option>
-                          <option value="O">OLD (O)</option>
-                        </TextField>
-                      </FormEntryFieldRow>
-                      <FormEntryFieldRow label="Und Flag">
-                        <TextField
-                          select
-                          size="small"
-                          value={form.undFlag ?? 'N'}
-                          disabled={readOnly}
-                          SelectProps={{ native: true }}
-                          fullWidth
-                          onChange={(e) => setForm((c) => ({ ...c, undFlag: e.target.value }))}
-                        >
-                          <option value="N">N</option>
-                          <option value="Y">Y</option>
-                        </TextField>
-                      </FormEntryFieldRow>
-                      <FormEntryFieldRow label="Und Class">
-                        <TextField
-                          size="small"
-                          value={form.undClass ?? ''}
-                          disabled={readOnly || (form.undFlag ?? 'N').toUpperCase() !== 'Y'}
-                          fullWidth
-                          onChange={(e) => setForm((c) => ({ ...c, undClass: e.target.value }))}
-                        />
-                      </FormEntryFieldRow>
-                    </Box>
+                  <FormEntryFieldRow label="Name" required>
+                    <MarathiNameField
+                      value={form.name ?? ''}
+                      disabled={readOnly}
+                      phoneticAssist={phoneticAssist}
+                      showAssistControls={false}
+                      onChange={(value) => setForm((c) => ({ ...c, name: value }))}
+                      helperText={
+                        phoneticAssist
+                          ? 'Type English, then Space to convert to Marathi.'
+                          : 'Enter Marathi with keyboard.'
+                      }
+                    />
+                  </FormEntryFieldRow>
 
-                    <FormEntryFieldRow label="Form Centre" required>
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gap: 1.1,
+                      gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+                    }}
+                  >
+                    <FormEntryFieldRow label="Address 1">
+                      <TextField
+                        size="small"
+                        value={form.add1 ?? ''}
+                        disabled={readOnly}
+                        fullWidth
+                        onChange={(e) => setForm((c) => ({ ...c, add1: e.target.value }))}
+                      />
+                    </FormEntryFieldRow>
+                    <FormEntryFieldRow label="Address 2">
+                      <TextField
+                        size="small"
+                        value={form.add2 ?? ''}
+                        disabled={readOnly}
+                        fullWidth
+                        onChange={(e) => setForm((c) => ({ ...c, add2: e.target.value }))}
+                      />
+                    </FormEntryFieldRow>
+                  </Box>
+                  <FormEntryFieldRow label="Address 3">
+                    <TextField
+                      size="small"
+                      value={form.add3 ?? ''}
+                      disabled={readOnly}
+                      fullWidth
+                      onChange={(e) => setForm((c) => ({ ...c, add3: e.target.value }))}
+                    />
+                  </FormEntryFieldRow>
+
+                  <FormEntryFieldRow label="Form Filled From Centre" required>
+                    <Stack spacing={0.5}>
                       <Box data-form-entry-field="formCentre">
                         <CentreSearchField
                           centres={centreOptions}
@@ -784,83 +738,87 @@ export const PanditFormEntryPage = ({ defaultSessionNo, isLocked = false }: Prop
                         />
                       </Box>
                       {centreLimited ? (
-                        <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
+                        <Typography variant="caption" color="text.secondary">
                           Limited to your assigned centre(s).
                         </Typography>
                       ) : null}
-                    </FormEntryFieldRow>
-
-                    <FormEntryFieldRow label="Exam Centre" required>
-                      <Box data-form-entry-field="examCentre">
-                        <CentreSearchField
-                          centres={centreOptions}
-                          value={form.examCentre ?? ''}
-                          disabled={readOnly || centreFieldLocked}
-                          allowEmpty={!centreLimited}
-                          helperText=""
-                          onChange={(v) => void onExamCentreChange(v)}
-                        />
-                      </Box>
-                    </FormEntryFieldRow>
-
-                    <FormEntryFieldRow label="Concession">
-                      <Stack direction="row" spacing={1} alignItems="center">
-                        <Chip
-                          size="small"
-                          label={(form.concessionFlag ?? 'N').toUpperCase() === 'Y' ? 'Y — Concession' : 'N — None'}
-                          color={(form.concessionFlag ?? 'N').toUpperCase() === 'Y' ? 'warning' : 'default'}
-                          variant="outlined"
-                        />
-                        <Typography variant="caption" color="text.secondary">
-                          Updated on Save / Check Concession
-                        </Typography>
-                      </Stack>
-                    </FormEntryFieldRow>
-                  </Stack>
-                </Box>
-
-                <Accordion
-                  defaultExpanded={false}
-                  disableGutters
-                  sx={{ ...sectionCardSx, p: 0, '&:before': { display: 'none' } }}
-                >
-                  <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 1.5 }}>
-                    <Typography fontWeight={700} variant="subtitle2">Address</Typography>
-                  </AccordionSummary>
-                  <AccordionDetails sx={{ px: 1.5, pt: 0, pb: 1.5 }}>
-                    <Stack spacing={1}>
-                      <FormEntryFieldRow label="Add1">
-                        <TextField size="small" value={form.add1 ?? ''} disabled={readOnly} fullWidth onChange={(e) => setForm((c) => ({ ...c, add1: e.target.value }))} />
-                      </FormEntryFieldRow>
-                      <FormEntryFieldRow label="Add2">
-                        <TextField size="small" value={form.add2 ?? ''} disabled={readOnly} fullWidth onChange={(e) => setForm((c) => ({ ...c, add2: e.target.value }))} />
-                      </FormEntryFieldRow>
-                      <FormEntryFieldRow label="Add3">
-                        <TextField size="small" value={form.add3 ?? ''} disabled={readOnly} fullWidth onChange={(e) => setForm((c) => ({ ...c, add3: e.target.value }))} />
-                      </FormEntryFieldRow>
                     </Stack>
-                  </AccordionDetails>
-                </Accordion>
-              </Stack>
+                  </FormEntryFieldRow>
 
-              {/* Right column: marks grid */}
-              <Box sx={{ ...sectionCardSx, position: { lg: 'sticky' }, top: { lg: 56 } }}>
-                <SectionTitle
-                  hint={`${khand === 'II' ? 'Khand II' : 'Khand I'} · ${portion === 'O' ? 'OLD' : 'NEW'}`}
-                >
-                  Paper marks
-                </SectionTitle>
-                {paperRows.length > 0 ? (
-                  <PaperMarksTable
-                    rows={paperRows}
-                    readOnly={readOnly}
-                    onChange={(paper, field, value) => setSlot(paper, field, value)}
-                  />
-                ) : (
-                  <Alert severity="info" sx={{ py: 0.5 }}>
-                    Select Khand and Portion to show paper slots.
-                  </Alert>
-                )}
+                  <FormEntryFieldRow label="Centre Chosen For Exam" required>
+                    <Box data-form-entry-field="examCentre">
+                      <CentreSearchField
+                        centres={centreOptions}
+                        value={form.examCentre ?? ''}
+                        disabled={readOnly || centreFieldLocked}
+                        allowEmpty={!centreLimited}
+                        helperText=""
+                        onChange={(v) => void onExamCentreChange(v)}
+                      />
+                    </Box>
+                  </FormEntryFieldRow>
+
+                  <Stack
+                    direction="row"
+                    spacing={2}
+                    alignItems="center"
+                    flexWrap="wrap"
+                    useFlexGap
+                    sx={{ minHeight: 40 }}
+                  >
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        Undertaking (Y/N)
+                      </Typography>
+                      <TextField
+                        select
+                        size="small"
+                        value={undFlagValue}
+                        disabled={readOnly}
+                        SelectProps={{ native: true }}
+                        sx={{ width: 72 }}
+                        onChange={(e) => setForm((c) => ({ ...c, undFlag: e.target.value }))}
+                      >
+                        <option value="N">N</option>
+                        <option value="Y">Y</option>
+                      </TextField>
+                    </Stack>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                        Appearing For Khand
+                      </Typography>
+                      <TextField
+                        select
+                        size="small"
+                        value={khandValue}
+                        disabled={readOnly}
+                        SelectProps={{ native: true }}
+                        sx={{ width: 80 }}
+                        onChange={(e) => setForm((c) => ({ ...c, khandAppearing: e.target.value }))}
+                      >
+                        <option value="I">I</option>
+                        <option value="II">II</option>
+                      </TextField>
+                    </Stack>
+                  </Stack>
+                </Stack>
+              </Box>
+
+              <Box sx={sectionCardSx}>
+                <Stack direction="row" spacing={1} alignItems="baseline" sx={{ mb: 1.25 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    Prior paper details
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {khand === 'II' ? 'Khand II' : 'Khand I'} · {portion === 'O' ? 'OLD' : 'NEW'} · Session / Roll / Marks
+                  </Typography>
+                </Stack>
+                <PanditPaperGrid
+                  columns={paperColumns}
+                  activeKeys={activePaperKeys}
+                  readOnly={readOnly}
+                  onChange={(paper, field, value) => setSlot(paper, field, value)}
+                />
               </Box>
             </Box>
 

@@ -1,5 +1,18 @@
 import type { ReactNode } from 'react'
-import { Box, Button, Divider, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  ButtonGroup,
+  Chip,
+  Divider,
+  IconButton,
+  Tooltip,
+} from '@mui/material'
+import FirstPageRounded from '@mui/icons-material/FirstPageRounded'
+import LastPageRounded from '@mui/icons-material/LastPageRounded'
+import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
+import RefreshRounded from '@mui/icons-material/RefreshRounded'
 
 type Props = {
   isLocked: boolean
@@ -8,6 +21,7 @@ type Props = {
   canDelete: boolean
   canNavigate: boolean
   isLoading?: boolean
+  /** Position only, e.g. "3/128" — no Sr No / Roll text. */
   recordLabel?: string
   onNew: () => void
   onEdit: () => void
@@ -98,26 +112,77 @@ export const FormEntryStickyToolbar = ({
     <Button size="small" variant="outlined" onClick={onSearch}>
       Search
     </Button>
+
     <Box sx={{ flex: 1, minWidth: 8 }} />
-    <Button size="small" disabled={!canNavigate} onClick={onFirst}>
-      First
-    </Button>
-    <Button size="small" disabled={!canNavigate} onClick={onPrev}>
-      Prev
-    </Button>
-    <Button size="small" disabled={!canNavigate} onClick={onNext}>
-      Next
-    </Button>
-    <Button size="small" disabled={!canNavigate} onClick={onLast}>
-      Last
-    </Button>
-    <Button size="small" variant="text" onClick={onReload}>
-      {isLoading ? 'Loading…' : 'Reload'}
-    </Button>
-    {recordLabel ? (
-      <Typography variant="caption" color="text.secondary">
-        {recordLabel}
-      </Typography>
-    ) : null}
+
+    <Box
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        px: 0.5,
+        py: 0.25,
+        borderRadius: 999,
+        border: '1px solid',
+        borderColor: 'divider',
+        bgcolor: (t) =>
+          t.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(11, 79, 108, 0.04)',
+      }}
+    >
+      <ButtonGroup size="small" variant="text" disabled={!canNavigate}>
+        <Tooltip title="First (Alt+Home)">
+          <span>
+            <IconButton size="small" disabled={!canNavigate} onClick={onFirst} aria-label="First">
+              <FirstPageRounded fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+        <Tooltip title="Previous (Alt+←)">
+          <span>
+            <IconButton size="small" disabled={!canNavigate} onClick={onPrev} aria-label="Previous">
+              <ChevronLeftRounded fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+      </ButtonGroup>
+
+      <Chip
+        size="small"
+        label={recordLabel ?? '—'}
+        variant="filled"
+        color={canNavigate ? 'primary' : 'default'}
+        sx={{
+          minWidth: 64,
+          fontWeight: 700,
+          fontVariantNumeric: 'tabular-nums',
+          '& .MuiChip-label': { px: 1 },
+        }}
+      />
+
+      <ButtonGroup size="small" variant="text" disabled={!canNavigate}>
+        <Tooltip title="Next (Alt+→)">
+          <span>
+            <IconButton size="small" disabled={!canNavigate} onClick={onNext} aria-label="Next">
+              <ChevronRightRounded fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+        <Tooltip title="Last (Alt+End)">
+          <span>
+            <IconButton size="small" disabled={!canNavigate} onClick={onLast} aria-label="Last">
+              <LastPageRounded fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
+      </ButtonGroup>
+    </Box>
+
+    <Tooltip title="Reload">
+      <span>
+        <IconButton size="small" onClick={onReload} aria-label="Reload" disabled={isLoading}>
+          <RefreshRounded fontSize="small" />
+        </IconButton>
+      </span>
+    </Tooltip>
   </Box>
 )

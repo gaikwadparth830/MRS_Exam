@@ -5,15 +5,13 @@ import MenuRounded from '@mui/icons-material/MenuRounded'
 import { PageFrame } from '../../layout/PageFrame'
 
 type Props = {
-  examNameEn: string
-  examNameMr: string
   onOpenFormEntry: () => void
 }
 
 /** Landing screen after exam select — Form Entry opens from menu (or the button below). */
-export const ExamWorkspaceHome = ({ examNameEn, examNameMr, onOpenFormEntry }: Props) => (
+export const ExamWorkspaceHome = ({ onOpenFormEntry }: Props) => (
   <PageFrame
-    title={`${examNameEn} · ${examNameMr}`}
+    title="Home"
     description="Choose a screen from the left menu to continue."
   >
     <Card
