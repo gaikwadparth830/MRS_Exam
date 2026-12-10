@@ -1,16 +1,18 @@
-import { DarkModeRounded, LightModeRounded } from '@mui/icons-material'
+import { DarkModeRounded, LightModeRounded, ArrowForwardRounded } from '@mui/icons-material'
 import {
   Box,
   Card,
   CardActionArea,
   CardContent,
+  Fade,
+  Grow,
   IconButton,
   Stack,
   Tooltip,
   Typography,
   useTheme,
 } from '@mui/material'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { hasExam, loadAuthClaims } from '../auth/permissions'
 import { examAccents, type ExamModuleId } from '../theme/examAccents'
@@ -110,6 +112,7 @@ export const ExamSelectPage = ({ onSelect }: Props) => {
   const theme = useTheme()
   const { mode, toggleMode } = useThemeMode()
   const isDark = mode === 'dark'
+  const [hoveredId, setHoveredId] = useState<ExamModule | null>(null)
 
   return (
     <Box
@@ -143,24 +146,26 @@ export const ExamSelectPage = ({ onSelect }: Props) => {
         </IconButton>
       </Tooltip>
       <Stack spacing={3} sx={{ width: '100%', maxWidth: 980 }}>
-        <Box textAlign="center">
-          <Typography
-            variant="h4"
-            sx={{ fontFamily: '"Source Serif 4", serif', fontWeight: 700, color: 'primary.main' }}
-          >
-            MRS Exam
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Choose the examination module to continue. / परीक्षा निवडा
-          </Typography>
-          {visibleExams.length === 0 ? (
-            <Typography color="error" sx={{ mt: 1.5 }}>
-              {claims.role === 'CENTRE'
-                ? 'No exams assigned for this centre user. Ask SUPER to add USER_EXAM (and USER_CENTRE) rows.'
-                : 'No exams are assigned to this user. Ask SUPER to add USER_EXAM rows, or log in as SUPER / an OPERATOR.'}
+        <Fade in timeout={450}>
+          <Box textAlign="center">
+            <Typography
+              variant="h4"
+              sx={{ fontFamily: '"Source Serif 4", serif', fontWeight: 700, color: 'primary.main' }}
+            >
+              MRS Exam
             </Typography>
-          ) : null}
-        </Box>
+            <Typography color="text.secondary" sx={{ mt: 1 }}>
+              Choose the examination module to continue. / परीक्षा निवडा
+            </Typography>
+            {visibleExams.length === 0 ? (
+              <Typography color="error" sx={{ mt: 1.5 }}>
+                {claims.role === 'CENTRE'
+                  ? 'No exams assigned for this centre user. Ask SUPER to add USER_EXAM (and USER_CENTRE) rows.'
+                  : 'No exams are assigned to this user. Ask SUPER to add USER_EXAM rows, or log in as SUPER / an OPERATOR.'}
+              </Typography>
+            ) : null}
+          </Box>
+        </Fade>
 
         <Box
           sx={{
@@ -174,48 +179,94 @@ export const ExamSelectPage = ({ onSelect }: Props) => {
             },
           }}
         >
-          {visibleExams.map((exam) => (
-            <Card
+          {visibleExams.map((exam, index) => (
+            <Grow
               key={exam.id}
-              elevation={0}
-              sx={{
-                height: '100%',
-                border: '1px solid',
-                borderColor: isDark ? 'rgba(148, 180, 198, 0.16)' : 'rgba(11, 79, 108, 0.12)',
-                borderLeft: `4px solid ${exam.accent}`,
-                bgcolor: isDark ? 'background.paper' : exam.tint,
-                borderRadius: 2,
-                transition: 'transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease',
-                '&:hover': {
-                  transform: 'translateY(-3px)',
-                  boxShadow: isDark
-                    ? '0 10px 24px rgba(0, 0, 0, 0.35)'
-                    : '0 10px 24px rgba(11, 79, 108, 0.12)',
-                  borderColor: exam.accent,
-                },
-              }}
+              in
+              timeout={380 + index * 70}
+              style={{ transformOrigin: '50% 60%' }}
             >
-              <CardActionArea onClick={() => onSelect(exam.id)} sx={{ height: '100%', alignItems: 'stretch' }}>
-                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, minHeight: 148 }}>
-                  <Typography
-                    variant="h5"
+              <Card
+                elevation={0}
+                onMouseEnter={() => setHoveredId(exam.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                sx={{
+                  height: '100%',
+                  border: '1px solid',
+                  borderColor: isDark ? 'rgba(148, 180, 198, 0.16)' : 'rgba(11, 79, 108, 0.12)',
+                  borderLeft: `4px solid ${exam.accent}`,
+                  bgcolor: isDark ? 'background.paper' : exam.tint,
+                  borderRadius: 2,
+                  transition:
+                    'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 220ms ease',
+                  '&:hover': {
+                    transform: 'translateY(-6px) scale(1.015)',
+                    boxShadow: isDark
+                      ? `0 16px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px ${exam.accent}55`
+                      : `0 16px 32px rgba(11, 79, 108, 0.14), 0 0 0 1px ${exam.accent}44`,
+                    borderColor: exam.accent,
+                  },
+                  '&:active': {
+                    transform: 'translateY(-1px) scale(0.99)',
+                  },
+                }}
+              >
+                <CardActionArea
+                  onClick={() => onSelect(exam.id)}
+                  TouchRippleProps={{ center: false }}
+                  sx={{
+                    height: '100%',
+                    alignItems: 'stretch',
+                    '.MuiCardActionArea-focusHighlight': {
+                      background: exam.accent,
+                      opacity: 0,
+                    },
+                    '&:hover .MuiCardActionArea-focusHighlight': {
+                      opacity: 0.06,
+                    },
+                  }}
+                >
+                  <CardContent
                     sx={{
-                      ...marathiTitleSx,
-                      color: isDark ? 'primary.light' : exam.accent,
-                      lineHeight: 1.25,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 0.5,
+                      minHeight: 148,
+                      position: 'relative',
                     }}
                   >
-                    {exam.nameMr}
-                  </Typography>
-                  <Typography variant="subtitle1" fontWeight={700} color="text.primary">
-                    {exam.nameEn}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 'auto', pt: 1 }}>
-                    {exam.description}
-                  </Typography>
-                </CardContent>
-              </CardActionArea>
-            </Card>
+                    <Typography
+                      variant="h5"
+                      sx={{
+                        ...marathiTitleSx,
+                        color: isDark ? 'primary.light' : exam.accent,
+                        lineHeight: 1.25,
+                      }}
+                    >
+                      {exam.nameMr}
+                    </Typography>
+                    <Typography variant="subtitle1" fontWeight={700} color="text.primary">
+                      {exam.nameEn}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 'auto', pt: 1, pr: 3 }}>
+                      {exam.description}
+                    </Typography>
+                    <ArrowForwardRounded
+                      sx={{
+                        position: 'absolute',
+                        right: 14,
+                        bottom: 14,
+                        fontSize: 20,
+                        color: exam.accent,
+                        opacity: hoveredId === exam.id ? 1 : 0.35,
+                        transform: hoveredId === exam.id ? 'translateX(3px)' : 'translateX(0)',
+                        transition: 'opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                      }}
+                    />
+                  </CardContent>
+                </CardActionArea>
+              </Card>
+            </Grow>
           ))}
         </Box>
       </Stack>

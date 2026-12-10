@@ -89,9 +89,50 @@ export const lightTheme = createTheme({
         root: {
           borderRadius: 8,
           paddingInline: 16,
+          transition:
+            'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease',
+          '&:hover': {
+            transform: 'translateY(-1px)',
+          },
+          '&:active': {
+            transform: 'translateY(1px) scale(0.98)',
+          },
+          '&.Mui-disabled': {
+            transform: 'none',
+          },
+        },
+        contained: {
+          boxShadow: '0 6px 14px rgba(11, 79, 108, 0.18)',
+          '&:hover': {
+            boxShadow: '0 10px 20px rgba(11, 79, 108, 0.24)',
+          },
+          '&:active': {
+            boxShadow: '0 3px 8px rgba(11, 79, 108, 0.16)',
+          },
         },
         containedPrimary: {
           backgroundImage: 'linear-gradient(180deg, #13607f 0%, #0b4f6c 100%)',
+        },
+        outlined: {
+          '&:hover': {
+            backgroundColor: 'rgba(11, 79, 108, 0.06)',
+          },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease',
+          '&:hover': {
+            transform: 'scale(1.08)',
+          },
+          '&:active': {
+            transform: 'scale(0.94)',
+          },
+          '&.Mui-disabled': {
+            transform: 'none',
+          },
         },
       },
     },
@@ -186,10 +227,51 @@ export const darkTheme = createTheme({
         root: {
           borderRadius: 8,
           paddingInline: 16,
+          transition:
+            'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease',
+          '&:hover': {
+            transform: 'translateY(-1px)',
+          },
+          '&:active': {
+            transform: 'translateY(1px) scale(0.98)',
+          },
+          '&.Mui-disabled': {
+            transform: 'none',
+          },
+        },
+        contained: {
+          boxShadow: '0 6px 14px rgba(0, 0, 0, 0.28)',
+          '&:hover': {
+            boxShadow: '0 10px 20px rgba(0, 0, 0, 0.36)',
+          },
+          '&:active': {
+            boxShadow: '0 3px 8px rgba(0, 0, 0, 0.24)',
+          },
         },
         containedPrimary: {
           backgroundImage: 'linear-gradient(180deg, #4aa3c4 0%, #2f7fa0 100%)',
           color: '#062433',
+        },
+        outlined: {
+          '&:hover': {
+            backgroundColor: 'rgba(94, 179, 212, 0.1)',
+          },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease',
+          '&:hover': {
+            transform: 'scale(1.08)',
+          },
+          '&:active': {
+            transform: 'scale(0.94)',
+          },
+          '&.Mui-disabled': {
+            transform: 'none',
+          },
         },
       },
     },

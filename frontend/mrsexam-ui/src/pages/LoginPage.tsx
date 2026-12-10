@@ -3,6 +3,7 @@ import {
   Alert,
   Box,
   Button,
+  CircularProgress,
   IconButton,
   Stack,
   TextField,
@@ -11,7 +12,7 @@ import {
   useTheme,
   keyframes,
 } from '@mui/material'
-import { DarkModeRounded, LightModeRounded } from '@mui/icons-material'
+import { DarkModeRounded, LightModeRounded, LoginRounded } from '@mui/icons-material'
 
 import monoLogo from '../assets/MONO.png'
 import { ACCESS_TOKEN_KEY, saveAuthClaims, type AuthClaims, type FeatureCode, type ExamModuleCode } from '../auth/permissions'
@@ -325,13 +326,27 @@ export const LoginPage = ({ onLoginSuccess }: LoginPageProps) => {
                   variant="contained"
                   size="large"
                   disabled={isLoading}
+                  startIcon={
+                    isLoading ? (
+                      <CircularProgress size={18} color="inherit" />
+                    ) : (
+                      <LoginRounded />
+                    )
+                  }
                   sx={{
                     mt: 0.5,
-                    py: 1.2,
+                    py: 1.25,
                     background: 'linear-gradient(90deg, #0b4f6c 0%, #1a6f92 100%)',
                     boxShadow: '0 10px 22px rgba(11, 79, 108, 0.28)',
+                    transition:
+                      'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, background 200ms ease',
                     '&:hover': {
                       background: 'linear-gradient(90deg, #07384d 0%, #0b4f6c 100%)',
+                      transform: 'translateY(-2px)',
+                      boxShadow: '0 14px 28px rgba(11, 79, 108, 0.34)',
+                    },
+                    '&:active': {
+                      transform: 'translateY(1px) scale(0.98)',
                     },
                   }}
                 >
