@@ -24,6 +24,7 @@ import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { BalbodhiniUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './balbodhini/SelectSessionPage'
 import { ExamWorkspaceHome } from './common/ExamWorkspaceHome'
+import { UserManualPage } from './common/UserManualPage'
 
 
 const masterPageByNav: Partial<Record<NavItemId, MasterPageKey>> = {
@@ -143,6 +144,15 @@ export const BalbodhiniWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return (
           <ExamWorkspaceHome
             onOpenFormEntry={() => setActiveItemId('form-entry')}
+            onOpenUserManual={() => setActiveItemId('user-manual')}
+          />
+        )
+      case 'user-manual':
+        return (
+          <UserManualPage
+            examId="balbodhini"
+            examNameEn="Balbodhini"
+            examNameMr="बालबोधिनी"
           />
         )
       case 'form-entry':

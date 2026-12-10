@@ -22,6 +22,7 @@ import {
   LockResetRounded,
   MapRounded,
   MenuBookRounded,
+  HelpOutlineRounded,
   HomeRounded,
   PeopleAltRounded,
   PlaylistAddCheckRounded,
@@ -38,6 +39,7 @@ import type { NavItemId } from './navConfig'
 
 const map: Partial<Record<NavItemId, SvgIconComponent>> = {
   home: HomeRounded,
+  'user-manual': MenuBookRounded,
   'form-entry': EditNoteRounded,
   'batch-insert': PlaylistAddCheckRounded,
   marks: GradingRounded,
@@ -79,6 +81,7 @@ const groupIcons: Record<string, SvgIconComponent> = {
   masters: TuneRounded,
   supervisor: AdminPanelSettingsRounded,
   reports: PrintRounded,
+  help: HelpOutlineRounded,
 }
 
 export const iconForNavItem = (id: NavItemId): SvgIconComponent =>

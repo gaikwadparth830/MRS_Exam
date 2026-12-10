@@ -24,6 +24,7 @@ import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { PraveshikaUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './praveshika/SelectSessionPage'
 import { ExamWorkspaceHome } from './common/ExamWorkspaceHome'
+import { UserManualPage } from './common/UserManualPage'
 
 
 const masterPageByNav: Partial<Record<NavItemId, MasterPageKey>> = {
@@ -144,6 +145,15 @@ export const PraveshikaWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return (
           <ExamWorkspaceHome
             onOpenFormEntry={() => setActiveItemId('form-entry')}
+            onOpenUserManual={() => setActiveItemId('user-manual')}
+          />
+        )
+      case 'user-manual':
+        return (
+          <UserManualPage
+            examId="praveshika"
+            examNameEn="Praveshika"
+            examNameMr="प्रवेशिका"
           />
         )
       case 'form-entry':

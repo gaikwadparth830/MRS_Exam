@@ -24,6 +24,7 @@ import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { SambhashanUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './sambhashan/SelectSessionPage'
 import { ExamWorkspaceHome } from './common/ExamWorkspaceHome'
+import { UserManualPage } from './common/UserManualPage'
 
 
 const masterPageByNav: Partial<Record<NavItemId, MasterPageKey>> = {
@@ -144,6 +145,15 @@ export const SambhashanWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return (
           <ExamWorkspaceHome
             onOpenFormEntry={() => setActiveItemId('form-entry')}
+            onOpenUserManual={() => setActiveItemId('user-manual')}
+          />
+        )
+      case 'user-manual':
+        return (
+          <UserManualPage
+            examId="sambhashan"
+            examNameEn="Sambhashan Yogyata"
+            examNameMr="संभाषण योग्यता"
           />
         )
       case 'form-entry':

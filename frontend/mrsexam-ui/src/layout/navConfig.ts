@@ -18,6 +18,7 @@
   | 'batch-insert'
   | 'reset-lock'
   | 'correct-marks'
+  | 'user-manual'
   | 'report-userwise-forms'
   | 'report-centre-list'
   | 'report-centre-labels'
@@ -46,6 +47,19 @@ export type NavGroup = {
   id: string
   label: string
   items: NavItem[]
+}
+
+/** Shared Help menu — show exam-specific Marathi user manual. */
+export const helpNavGroup: NavGroup = {
+  id: 'help',
+  label: 'Help',
+  items: [
+    {
+      id: 'user-manual',
+      label: 'User Manual',
+      description: 'मराठी वापरकर्ता मार्गदर्शिका',
+    },
+  ],
 }
 
 export const balbodhiniNav: NavGroup[] = [
@@ -109,6 +123,7 @@ export const balbodhiniNav: NavGroup[] = [
       },
     ],
   },
+  helpNavGroup,
 ]
 
 export const prathamikNav: NavGroup[] = [
@@ -172,6 +187,7 @@ export const prathamikNav: NavGroup[] = [
       },
     ],
   },
+  helpNavGroup,
 ]
 
 export const sambhashanNav: NavGroup[] = [
@@ -235,6 +251,7 @@ export const sambhashanNav: NavGroup[] = [
       },
     ],
   },
+  helpNavGroup,
 ]
 
 export const subodhNav: NavGroup[] = [
@@ -298,6 +315,7 @@ export const subodhNav: NavGroup[] = [
       },
     ],
   },
+  helpNavGroup,
 ]
 
 export const prabodhNav: NavGroup[] = [
@@ -364,6 +382,7 @@ export const prabodhNav: NavGroup[] = [
       },
     ],
   },
+  helpNavGroup,
 ]
 
 export const praveenNav: NavGroup[] = [
@@ -428,6 +447,7 @@ export const praveenNav: NavGroup[] = [
       },
     ],
   },
+  helpNavGroup,
 ]
 
 export const panditNav: NavGroup[] = [
@@ -495,6 +515,7 @@ export const panditNav: NavGroup[] = [
       },
     ],
   },
+  helpNavGroup,
 ]
 
 export const praveshikaNav: NavGroup[] = [
@@ -558,6 +579,7 @@ export const praveshikaNav: NavGroup[] = [
       },
     ],
   },
+  helpNavGroup,
 ]
 
 /** After exam select, land here — Form Entry opens only from the menu. */

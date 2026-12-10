@@ -25,6 +25,7 @@ import { CentreLabelsExportPage } from './common/CentreLabelsExportPage'
 import { PanditUpdateMarksPage } from './common/UpdateMarksPages'
 import { SelectSessionPage } from './pandit/SelectSessionPage'
 import { ExamWorkspaceHome } from './common/ExamWorkspaceHome'
+import { UserManualPage } from './common/UserManualPage'
 
 
 const masterPageByNav: Partial<Record<NavItemId, MasterPageKey>> = {
@@ -146,6 +147,15 @@ export const PanditWorkspace = ({ onSignOut, onSwitchExam }: Props) => {
         return (
           <ExamWorkspaceHome
             onOpenFormEntry={() => setActiveItemId('form-entry')}
+            onOpenUserManual={() => setActiveItemId('user-manual')}
+          />
+        )
+      case 'user-manual':
+        return (
+          <UserManualPage
+            examId="pandit"
+            examNameEn="Pandit"
+            examNameMr="पंडित"
           />
         )
       case 'form-entry':
